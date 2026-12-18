@@ -1,0 +1,102 @@
+import SwiftUI
+
+struct ServerSettingsSheet: View {
+    @ObservedObject var config: AppConfig
+    @ObservedObject var session: RoomSessionStore
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var hostText: String = ""
+    @State private var portText: String = ""
+
+    var body: some View {
+        ZStack {
+            VPBackground()
+
+            VStack(spacing: 20) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("SERVER CONNECTION")
+                            .font(VPTypography.caption(11, weight: .semibold))
+                            .tracking(2)
+                            .foregroundColor(VPTheme.goldPrimary)
+                        Text("服务端连接设置")
+                            .font(VPTypography.title(22))
+                            .foregroundColor(VPTheme.textPrimary)
+                    }
+                    Spacer()
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(VPTheme.textSecondary)
+                            .frame(width: 34, height: 34)
+                            .background(Circle().fill(VPTheme.bgElevated))
+                    }
+                }
+
+                VPLuxuryCard {
+                    VStack(alignment: .leading, spacing: 14) {
+                        field(title: "服务器地址 / IP", text: $hostText, keyboard: .URL)
+                        field(title: "端口", text: $portText, keyboard: .numberPad)
+
+                        HStack {
+                            Text("当前状态")
+                                .font(VPTypography.caption(12))
+                                .foregroundColor(VPTheme.textSecondary)
+                            Spacer()
+                            if let online = session.serverOnline {
+                                VPStatusPill(
+                                    text: online ? "已连通 · \(session.serverActiveRooms) 个房间" : "无法连接",
+                                    dotColor: online ? VPTheme.accentEmerald : VPTheme.accentEvil
+                                )
+                            } else {
+                                VPStatusPill(text: "检测中...", dotColor: VPTheme.goldPrimary)
+                            }
+                        }
+                    }
+                }
+
+                HStack(spacing: 12) {
+                    VPSecondaryButton(title: "恢复默认", systemImage: "arrow.counterclockwise") {
+                        config.resetToDefault()
+                        hostText = config.serverHost
+                        portText = "\(config.serverPort)"
+                        Task { await session.refreshServerHealth() }
+                    }
+                    VPPrimaryButton(title: "保存并测速", systemImage: "antenna.radiowaves.left.and.right") {
+                        let trimmed = hostText.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !trimmed.isEmpty { config.serverHost = trimmed }
+                        if let port = Int(portText.trimmingCharacters(in: .whitespacesAndNewlines)), port > 0 {
+                            config.serverPort = port
+                        }
+                        Task { await session.refreshServerHealth() }
+                    }
+                }
+
+                Spacer()
+            }
+            .padding(VPTheme.pagePadding)
+        }
+        .onAppear {
+            hostText = config.serverHost
+            portText = "\(config.serverPort)"
+        }
+    }
+
+    private func field(title: String, text: Binding<String>, keyboard: UIKeyboardType) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(VPTypography.caption(12, weight: .medium))
+                .foregroundColor(VPTheme.textSecondary)
+            TextField("", text: text)
+                .keyboardType(keyboard)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .font(VPTypography.code(15, weight: .medium))
+                .foregroundColor(VPTheme.textPrimary)
+                .padding(.horizontal, 14)
+                .frame(height: 44)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(VPTheme.bgElevated))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(VPTheme.goldHairline, lineWidth: 0.8))
+        }
+    }
+}

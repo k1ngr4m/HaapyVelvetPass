@@ -1,0 +1,18 @@
+# macOS
+.DS_Store
+
+# Xcode / iOS
+*.xcuserstate
+xcuserdata/
+DerivedData/
+.build/
+
+# Go Server Build
+server/build/
+
+# Taro / Node
+miniprogram/node_modules/
+miniprogram/dist/
+miniprogram/.temp/
+miniprogram/.swc/
+*.log

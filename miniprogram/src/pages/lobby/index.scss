@@ -1,0 +1,335 @@
+@import '../../styles/theme.scss';
+
+.lobby-container {
+  padding: 12px $page-padding 36px;
+}
+
+.lobby-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.lobby-brand__eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  color: $gold-primary;
+  margin-bottom: 2px;
+}
+
+.lobby-brand__title {
+  font-size: 32px;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.lobby-header__right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Hero Card */
+.hero-card {
+  margin-bottom: 24px;
+}
+
+.hero-card__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 18px;
+}
+
+.hero-card__eyebrow {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: $gold-primary;
+  margin-bottom: 6px;
+}
+
+.hero-card__title {
+  display: block;
+  font-size: 21px;
+  font-weight: 700;
+  color: $text-primary;
+  margin-bottom: 6px;
+}
+
+.hero-card__subtitle {
+  display: block;
+  font-size: 13px;
+  color: $text-secondary;
+}
+
+.hero-card__spark {
+  font-size: 22px;
+  color: $gold-primary;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.hero-actions__item {
+  flex: 1;
+}
+
+/* Games Catalog */
+.section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.section-header__title {
+  font-size: 19px;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.section-header__sub {
+  font-size: 12px;
+  color: $text-secondary;
+}
+
+.game-card-wrap {
+  margin-bottom: 14px;
+}
+
+.game-card-wrap--disabled {
+  opacity: 0.68;
+}
+
+.game-card__top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.game-card__icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.game-card__meta {
+  flex: 1;
+}
+
+.game-card__name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.game-card__name {
+  font-size: 18px;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.game-card__badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.game-card__en {
+  font-size: 11px;
+  letter-spacing: 0.6px;
+  color: $text-tertiary;
+}
+
+.game-card__arrow {
+  font-size: 16px;
+  color: $gold-primary;
+  padding-top: 2px;
+}
+
+.game-card__tagline {
+  display: block;
+  font-size: 13px;
+  color: $text-secondary;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+
+.game-card__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: $bg-elevated;
+  font-size: 11px;
+  color: $text-secondary;
+}
+
+.meta-chip__icon {
+  color: $gold-primary;
+}
+
+/* Modal Forms */
+.profile-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.profile-preview__name {
+  font-size: 17px;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.form-field {
+  margin-bottom: 16px;
+}
+
+.form-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: $text-secondary;
+  margin-bottom: 8px;
+}
+
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.avatar-grid__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px;
+  border-radius: 12px;
+  background: $bg-surface;
+  border: 1px solid transparent;
+}
+
+.avatar-grid__item--selected {
+  background: rgba(212, 175, 106, 0.14);
+  border-color: rgba(212, 175, 106, 0.7);
+}
+
+.avatar-grid__label {
+  font-size: 11px;
+  color: $text-secondary;
+}
+
+.avatar-grid__label--selected {
+  color: $gold-light;
+  font-weight: 600;
+}
+
+.game-select-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: $bg-elevated;
+  border: 1px solid $gold-hairline;
+  margin-bottom: 10px;
+}
+
+.game-select-row--active {
+  border-color: $gold-primary;
+  background: rgba(212, 175, 106, 0.12);
+}
+
+.game-select-row__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgba(212, 175, 106, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.game-select-row__info {
+  flex: 1;
+}
+
+.game-select-row__name {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.game-select-row__desc {
+  display: block;
+  font-size: 12px;
+  color: $text-secondary;
+  margin-top: 2px;
+}
+
+.game-select-row__check {
+  color: $gold-primary;
+  font-size: 16px;
+}
+
+.room-code-input {
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 6px;
+}
+
+.modal-actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: $bg-elevated;
+  margin-bottom: 18px;
+}
+
+.tls-row__title {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: $text-primary;
+}
+
+.tls-row__desc {
+  display: block;
+  font-size: 11px;
+  color: $text-secondary;
+  margin-top: 2px;
+}

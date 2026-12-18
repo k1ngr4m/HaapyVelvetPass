@@ -1,0 +1,136 @@
+package transport
+
+import (
+	"encoding/json"
+	"net/http"
+	"strings"
+	"time"
+
+	"velvetpass/server/internal/engine"
+	"velvetpass/server/internal/protocol"
+	"velvetpass/server/internal/room"
+)
+
+const ServerVersion = "0.1.0-skeleton"
+
+type Server struct {
+	manager  *room.Manager
+	registry *engine.Registry
+	mux      *http.ServeMux
+	started  time.Time
+}
+
+func NewServer(manager *room.Manager, registry *engine.Registry) *Server {
+	s := &Server{
+		manager:  manager,
+		registry: registry,
+		mux:      http.NewServeMux(),
+		started:  time.Now(),
+	}
+	s.routes()
+	return s
+}
+
+func (s *Server) Handler() http.Handler {
+	return withCORS(s.mux)
+}
+
+func (s *Server) routes() {
+	s.mux.HandleFunc("/health", s.handleHealth)
+	s.mux.HandleFunc("/api/v1/games", s.handleListGames)
+	s.mux.HandleFunc("/api/v1/rooms", s.handleCreateRoom)
+	s.mux.HandleFunc("/api/v1/rooms/", s.handleGetRoom)
+	s.mux.HandleFunc("/ws", s.handleWebSocket)
+}
+
+func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"status":      "ok",
+		"service":     "velvetpass-server",
+		"version":     ServerVersion,
+		"activeRooms": s.manager.ActiveRoomCount(),
+		"uptimeSec":   int64(time.Since(s.started).Seconds()),
+		"games":       s.registry.ListMeta(),
+	})
+}
+
+func (s *Server) handleListGames(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"games": s.registry.ListMeta(),
+	})
+}
+
+func (s *Server) handleCreateRoom(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	var req protocol.CreateRoomRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSONError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	hub, err := s.manager.CreateRoom(req.GameID, req.HostID)
+	if err != nil {
+		writeJSONError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	summary := hub.Summary()
+	writeJSON(w, http.StatusCreated, protocol.CreateRoomResponse{
+		RoomCode: summary.RoomCode,
+		GameID:   summary.GameID,
+		GameMeta: summary.GameMeta,
+	})
+}
+
+func (s *Server) handleGetRoom(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	code := strings.TrimPrefix(r.URL.Path, "/api/v1/rooms/")
+	code = strings.Trim(code, "/")
+	if code == "" {
+		writeJSONError(w, http.StatusBadRequest, "missing room code")
+		return
+	}
+	hub, ok := s.manager.GetRoom(code)
+	if !ok {
+		writeJSONError(w, http.StatusNotFound, "房间不存在或已解散")
+		return
+	}
+	writeJSON(w, http.StatusOK, hub.Summary())
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func writeJSONError(w http.ResponseWriter, status int, msg string) {
+	writeJSON(w, status, map[string]string{
+		"error": msg,
+	})
+}
+
+func withCORS(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}

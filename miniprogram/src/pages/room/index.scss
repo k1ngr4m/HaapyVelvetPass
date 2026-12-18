@@ -1,0 +1,1073 @@
+@import '../../styles/theme.scss';
+
+.room-waiting,
+.avalon-stage {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.room-topbar,
+.avalon-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px $page-padding 12px;
+}
+
+.room-back-pill {
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: $bg-elevated;
+  color: $text-secondary;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.room-scroll-body,
+.avalon-body {
+  flex: 1;
+  padding: 0 $page-padding 96px;
+}
+
+.room-section {
+  margin-bottom: 16px;
+}
+
+/* Room Hero */
+.room-hero__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.room-hero__eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.6px;
+  color: $gold-primary;
+  margin-bottom: 3px;
+}
+
+.room-hero__title {
+  font-size: 21px;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.room-hero__count {
+  font-size: 13px;
+  font-weight: 600;
+  color: $gold-light;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: $bg-elevated;
+}
+
+.room-hero__code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.room-hero__code-label {
+  display: block;
+  font-size: 11px;
+  color: $text-secondary;
+  margin-bottom: 4px;
+}
+
+.room-hero__code-val {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.room-hero__code-text {
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: 5px;
+  color: $gold-light;
+}
+
+.room-hero__copy-icon {
+  font-size: 14px;
+  color: $gold-primary;
+}
+
+.room-share-btn {
+  width: 60px;
+  height: 58px;
+  border-radius: 14px;
+  background: $bg-elevated;
+  border: 1px solid $gold-hairline;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.room-share-btn__icon {
+  font-size: 18px;
+  color: $gold-primary;
+}
+
+.room-share-btn__text {
+  font-size: 10px;
+  color: $text-secondary;
+}
+
+/* Seats Grid */
+.seats-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.seats-header__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.seats-header__sub {
+  font-size: 11px;
+  color: $text-secondary;
+}
+
+.seats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.seat-card {
+  padding: 12px;
+  border-radius: 16px;
+  background: $bg-surface;
+  border: 1px solid $bg-subtle;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.seat-card--ready {
+  border-color: $gold-hairline;
+}
+
+.seat-card--empty {
+  height: 86px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: rgba(18, 20, 26, 0.45);
+  border-style: dashed;
+}
+
+.seat-empty__icon {
+  font-size: 18px;
+  color: $text-tertiary;
+}
+
+.seat-empty__text {
+  font-size: 11px;
+  color: $text-tertiary;
+}
+
+.seat-card__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.seat-card__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.seat-card__name-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.seat-card__name {
+  font-size: 13px;
+  font-weight: 600;
+  color: $text-primary;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seat-card__crown {
+  font-size: 11px;
+  color: $gold-primary;
+}
+
+.seat-card__sub {
+  display: block;
+  font-size: 11px;
+  color: $text-secondary;
+  margin-top: 2px;
+}
+
+.seat-card__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.seat-status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.seat-status__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.seat-status__text {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.seat-kick-btn {
+  font-size: 13px;
+  color: $text-tertiary;
+  padding: 2px 4px;
+}
+
+/* Host Cards */
+.card-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.card-subhead__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: $gold-primary;
+}
+
+.card-subhead__hint {
+  font-size: 11px;
+  color: $text-secondary;
+}
+
+.bot-btn-row {
+  display: flex;
+  gap: 8px;
+}
+
+.bot-pill {
+  flex: 1;
+  height: 36px;
+  border-radius: 10px;
+  background: $bg-elevated;
+  border: 1px solid $gold-hairline;
+  color: $gold-light;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bot-pill--gold {
+  background: linear-gradient(135deg, $gold-light 0%, $gold-primary 60%, $gold-muted 100%);
+  border: none;
+  color: $bg-canvas;
+}
+
+.recommend-chip {
+  font-size: 11px;
+  font-weight: 600;
+  color: $gold-light;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: $bg-elevated;
+}
+
+.board-note {
+  display: block;
+  font-size: 11px;
+  color: $text-secondary;
+  margin-bottom: 12px;
+  line-height: 1.4;
+}
+
+.role-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+}
+
+.role-toggle-row__info {
+  flex: 1;
+  padding-right: 10px;
+}
+
+.role-toggle-row__title {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: $text-primary;
+}
+
+.role-toggle-row__sub {
+  display: block;
+  font-size: 11px;
+  color: $text-secondary;
+  margin-top: 2px;
+}
+
+.faction-preview-row {
+  display: flex;
+  gap: 8px;
+}
+
+.faction-chip {
+  flex: 1;
+  padding: 10px;
+  border-radius: 12px;
+}
+
+.faction-chip--good {
+  background: rgba(78, 127, 168, 0.12);
+  border: 1px solid rgba(78, 127, 168, 0.3);
+}
+
+.faction-chip--evil {
+  background: rgba(168, 66, 75, 0.12);
+  border: 1px solid rgba(168, 66, 75, 0.3);
+}
+
+.faction-chip__title {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: $text-primary;
+  margin-bottom: 3px;
+}
+
+.faction-chip__roles {
+  display: block;
+  font-size: 11px;
+  color: $text-secondary;
+}
+
+.room-bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 12px $page-padding 22px;
+  background: rgba(10, 11, 14, 0.96);
+  border-top: 1px solid $gold-hairline;
+  z-index: 50;
+}
+
+/* ==================== AVALON STAGE ==================== */
+
+.avalon-loading {
+  min-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.avalon-loading__icon {
+  font-size: 36px;
+  color: $gold-primary;
+}
+
+.avalon-loading__text {
+  font-size: 14px;
+  color: $text-secondary;
+}
+
+.avalon-topbar__left,
+.avalon-topbar__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avalon-chip-btn {
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: $bg-elevated;
+  border: 1px solid $gold-hairline;
+  color: $gold-light;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.avalon-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: $bg-elevated;
+  color: $text-secondary;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avalon-voice-btn {
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: $gold-primary;
+  color: $bg-canvas;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.avalon-voice-btn.is-muted {
+  background: $bg-elevated;
+  color: $text-secondary;
+}
+
+/* Quest Track */
+.quest-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.quest-head__round {
+  font-size: 15px;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.quest-head__leader {
+  font-size: 12px;
+  font-weight: 500;
+  color: $gold-light;
+}
+
+.quest-track {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.quest-medallion {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.quest-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid $gold-hairline;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.quest-circle--current {
+  border: 2px solid $gold-light;
+}
+
+.quest-circle__text {
+  font-size: 16px;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.quest-medallion__label {
+  font-size: 10px;
+  color: $text-secondary;
+}
+
+.quest-medallion__label.is-two-fail {
+  color: $accent-evil;
+  font-weight: 700;
+}
+
+.quest-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reject-meter {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.reject-meter__label {
+  font-size: 11px;
+  color: $text-secondary;
+}
+
+.reject-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: $bg-elevated;
+}
+
+.reject-dot.is-active {
+  background: $accent-evil;
+}
+
+.reject-meter__num {
+  font-size: 11px;
+  font-weight: 600;
+  color: $text-secondary;
+}
+
+.reject-meter__num.is-danger {
+  color: $accent-evil;
+}
+
+.lady-tag {
+  font-size: 11px;
+  font-weight: 500;
+  color: $accent-good;
+}
+
+/* Voice Banner */
+.voice-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(212, 175, 106, 0.09);
+  border: 1px solid rgba(212, 175, 106, 0.28);
+}
+
+.voice-banner__icon {
+  font-size: 16px;
+  color: $gold-primary;
+  line-height: 1.4;
+}
+
+.voice-banner__text {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 500;
+  color: $text-primary;
+  line-height: 1.5;
+}
+
+/* Phase Common */
+.phase-eyebrow {
+  display: block;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: $gold-primary;
+  margin-bottom: 14px;
+}
+
+.phase-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  gap: 8px;
+}
+
+.phase-head__title {
+  font-size: 16px;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.phase-head__title.is-gold {
+  color: $gold-light;
+}
+
+.phase-head__counter {
+  font-size: 13px;
+  font-weight: 700;
+  color: $gold-primary;
+  flex-shrink: 0;
+}
+
+.phase-desc {
+  display: block;
+  font-size: 13px;
+  color: $text-secondary;
+  margin-bottom: 12px;
+  line-height: 1.45;
+}
+
+.phase-desc.is-gold {
+  color: $gold-light;
+}
+
+.phase-btn-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.phase-btn-col {
+  flex: 1;
+}
+
+.phase-mt {
+  margin-top: 14px;
+}
+
+.phase-center {
+  display: flex;
+  justify-content: center;
+}
+
+.phase-wait-text {
+  display: block;
+  text-align: center;
+  font-size: 13px;
+  color: $text-secondary;
+  padding: 8px 0;
+}
+
+/* Role Reveal Card */
+.role-reveal-card {
+  border-radius: 18px;
+  border: 1px solid $gold-hairline;
+  padding: 18px;
+  min-height: 168px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.role-hidden {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 0;
+}
+
+.role-hidden__icon {
+  font-size: 32px;
+  color: $gold-primary;
+}
+
+.role-hidden__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: $gold-light;
+}
+
+.role-hidden__sub {
+  font-size: 12px;
+  color: $text-secondary;
+}
+
+.role-reveal__head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.role-reveal__faction {
+  font-size: 11px;
+  font-weight: 700;
+  color: $text-primary;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.role-reveal__en {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: $text-secondary;
+}
+
+.role-reveal__name {
+  font-size: 28px;
+  font-weight: 700;
+  color: $text-primary;
+  margin-bottom: 6px;
+}
+
+.role-reveal__desc {
+  font-size: 13px;
+  color: $text-secondary;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.role-vision {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.role-vision__title {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: $gold-primary;
+  margin-bottom: 8px;
+}
+
+.role-vision__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.role-vision__player {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 500;
+  color: $text-primary;
+}
+
+.role-vision__tag {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: $bg-elevated;
+}
+
+.role-vision__empty {
+  font-size: 12px;
+  color: $text-tertiary;
+  margin-top: 10px;
+}
+
+/* Seat Selection & Vote Cards */
+.avalon-seats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.avalon-seat-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: $bg-elevated;
+  border: 1px solid rgba(212, 175, 106, 0.14);
+}
+
+.avalon-seat-tile--selected {
+  background: rgba(212, 175, 106, 0.16);
+  border-color: $gold-primary;
+}
+
+.avalon-seat-tile__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.avalon-seat-tile__name {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: $text-primary;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.avalon-seat-tile__sub {
+  display: block;
+  font-size: 10px;
+  color: $text-secondary;
+  margin-top: 2px;
+}
+
+.avalon-seat-tile__check {
+  font-size: 14px;
+  color: $text-tertiary;
+}
+
+.avalon-seat-tile__check.is-on {
+  color: $gold-primary;
+}
+
+.nominated-row {
+  width: 100%;
+  white-space: nowrap;
+}
+
+.nominated-row__inner {
+  display: inline-flex;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.nominated-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: $bg-elevated;
+  border: 1px solid rgba(212, 175, 106, 0.42);
+}
+
+.nominated-pill__text {
+  font-size: 12px;
+  font-weight: 600;
+  color: $gold-light;
+}
+
+.vote-cards-row {
+  display: flex;
+  gap: 12px;
+}
+
+.vote-card {
+  flex: 1;
+  height: 92px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid rgba(240, 217, 168, 0.35);
+}
+
+.vote-card--good {
+  background: $accent-good;
+}
+
+.vote-card--evil {
+  background: $accent-evil;
+}
+
+.vote-card--locked {
+  background: rgba(26, 29, 38, 0.65);
+  border-color: transparent;
+  color: $text-tertiary;
+}
+
+.vote-card__icon {
+  font-size: 22px;
+  color: $text-primary;
+}
+
+.vote-card__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.vote-card__sub {
+  font-size: 11px;
+  color: rgba(245, 242, 235, 0.78);
+}
+
+.vote-result-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 10px;
+  background: $bg-elevated;
+}
+
+.vote-result-tile__name {
+  flex: 1;
+  font-size: 12px;
+  color: $text-primary;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vote-result-tile__tag {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Quest Result Cards */
+.quest-result-title {
+  display: block;
+  text-align: center;
+  font-size: 21px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.quest-cards-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.quest-card-item {
+  width: 64px;
+  height: 90px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid rgba(240, 217, 168, 0.45);
+}
+
+.quest-card-item.is-good {
+  background: $accent-good;
+}
+
+.quest-card-item.is-evil {
+  background: $accent-evil;
+}
+
+.quest-card-item__icon {
+  font-size: 22px;
+  color: $text-primary;
+}
+
+.quest-card-item__label {
+  font-size: 12px;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+/* Lady of the Lake */
+.lady-result-box {
+  border-radius: 14px;
+  padding: 16px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lady-result-box__hint {
+  font-size: 12px;
+  color: $text-secondary;
+}
+
+.lady-result-box__target {
+  font-size: 16px;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.lady-result-box__faction {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* Game Over */
+.gameover-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.gameover-hero__icon {
+  font-size: 36px;
+}
+
+.gameover-hero__title {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.gameover-hero__reason {
+  font-size: 14px;
+  color: $text-primary;
+  line-height: 1.5;
+}
+
+.revealed-title {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  color: $gold-primary;
+  margin-bottom: 12px;
+}
+
+.revealed-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.revealed-row__info {
+  flex: 1;
+}
+
+.revealed-row__name {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: $text-primary;
+}
+
+.revealed-row__killed {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  color: $accent-evil;
+  margin-top: 2px;
+}
+
+.revealed-row__role {
+  font-size: 12px;
+  font-weight: 700;
+  color: $text-primary;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+/* History Modal */
+.history-scroll {
+  max-height: 60vh;
+}
+
+.history-item {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: $bg-surface;
+  font-size: 13px;
+  color: $text-secondary;
+  margin-bottom: 8px;
+  line-height: 1.45;
+}

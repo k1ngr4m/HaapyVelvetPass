@@ -1,0 +1,229 @@
+@import './styles/theme.scss';
+
+page {
+  background-color: $bg-canvas;
+  color: $text-primary;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+  box-sizing: border-box;
+  min-height: 100vh;
+}
+
+view,
+text,
+button,
+input,
+scroll-view {
+  box-sizing: border-box;
+}
+
+button {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  line-height: 1.2;
+}
+
+button::after {
+  border: none;
+}
+
+/* Ambient Obsidian Background */
+.vp-page {
+  min-height: 100vh;
+  background-color: $bg-canvas;
+  background-image:
+    radial-gradient(circle at 86% 6%, rgba(212, 175, 106, 0.12) 0%, rgba(212, 175, 106, 0.03) 34%, transparent 62%),
+    radial-gradient(circle at 12% 92%, rgba(78, 127, 168, 0.09) 0%, transparent 52%);
+  color: $text-primary;
+  position: relative;
+}
+
+.vp-page--evil {
+  background-image:
+    radial-gradient(circle at 86% 6%, rgba(168, 66, 75, 0.16) 0%, rgba(168, 66, 75, 0.04) 36%, transparent 62%),
+    radial-gradient(circle at 12% 92%, rgba(78, 127, 168, 0.08) 0%, transparent 52%);
+}
+
+.vp-page--good {
+  background-image:
+    radial-gradient(circle at 86% 6%, rgba(78, 127, 168, 0.16) 0%, rgba(78, 127, 168, 0.04) 36%, transparent 62%),
+    radial-gradient(circle at 12% 92%, rgba(212, 175, 106, 0.08) 0%, transparent 52%);
+}
+
+/* Luxury Card */
+.vp-card {
+  background: linear-gradient(145deg, #171A22 0%, #101218 100%);
+  border-radius: $card-radius;
+  border: 1px solid rgba(212, 175, 106, 0.18);
+  padding: 18px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+}
+
+.vp-card--highlight {
+  border: 1px solid rgba(240, 217, 168, 0.48);
+}
+
+/* Primary & Secondary Buttons */
+.vp-btn-primary {
+  width: 100%;
+  height: 48px;
+  border-radius: $control-radius;
+  background: linear-gradient(135deg, $gold-light 0%, $gold-primary 55%, $gold-muted 100%);
+  border: 1px solid rgba(240, 217, 168, 0.45);
+  color: $bg-canvas;
+  font-size: 15px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.vp-btn-primary--disabled {
+  background: $bg-subtle;
+  border-color: rgba(240, 217, 168, 0.08);
+  color: $text-secondary;
+  opacity: 0.6;
+}
+
+.vp-btn-secondary {
+  width: 100%;
+  height: 46px;
+  border-radius: $control-radius;
+  background: rgba(26, 29, 38, 0.92);
+  border: 1px solid rgba(212, 175, 106, 0.32);
+  color: $gold-primary;
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* Status Pill */
+.vp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: $bg-elevated;
+  border: 1px solid $gold-hairline;
+}
+
+.vp-pill__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.vp-pill__text {
+  font-size: 12px;
+  font-weight: 500;
+  color: $text-primary;
+}
+
+/* Avatar */
+.vp-avatar {
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Bottom Sheet Modal */
+.vp-modal-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(5, 6, 9, 0.78);
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.vp-modal-sheet {
+  background: linear-gradient(180deg, #151822 0%, #0A0B0E 100%);
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
+  border-top: 1px solid rgba(212, 175, 106, 0.32);
+  padding: 20px $page-padding 28px;
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+.vp-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.vp-modal-eyebrow {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: $gold-primary;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.vp-modal-title {
+  font-size: 21px;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.vp-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: $bg-elevated;
+  color: $text-secondary;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+
+.vp-input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: $control-radius;
+  background: $bg-elevated;
+  border: 1px solid $gold-hairline;
+  color: $text-primary;
+  font-size: 15px;
+}
+
+.vp-divider {
+  height: 1px;
+  background: $gold-hairline;
+  margin: 12px 0;
+}
+
+.vp-toast {
+  position: fixed;
+  top: 16px;
+  left: 18px;
+  right: 18px;
+  z-index: 1200;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(168, 66, 75, 0.94);
+  border: 1px solid rgba(240, 217, 168, 0.35);
+  color: $text-primary;
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
