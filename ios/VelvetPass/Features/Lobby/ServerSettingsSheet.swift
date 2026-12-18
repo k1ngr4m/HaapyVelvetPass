@@ -52,6 +52,28 @@ struct ServerSettingsSheet: View {
                                 VPStatusPill(text: "检测中...", dotColor: VPTheme.goldPrimary)
                             }
                         }
+
+                        Divider().overlay(VPTheme.goldHairline)
+
+                        HStack {
+                            Text("客户端版本")
+                                .font(VPTypography.caption(12))
+                                .foregroundColor(VPTheme.textSecondary)
+                            Spacer()
+                            Text("iOS \(AppVersion.fullDisplay)")
+                                .font(VPTypography.code(12, weight: .medium))
+                                .foregroundColor(VPTheme.textPrimary)
+                        }
+
+                        HStack {
+                            Text("服务端版本")
+                                .font(VPTypography.caption(12))
+                                .foregroundColor(VPTheme.textSecondary)
+                            Spacer()
+                            Text(session.serverVersion.map { "v\($0)" } ?? "—")
+                                .font(VPTypography.code(12, weight: .medium))
+                                .foregroundColor(session.serverVersion != nil ? VPTheme.goldPrimary : VPTheme.textTertiary)
+                        }
                     }
                 }
 

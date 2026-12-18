@@ -10,7 +10,22 @@ SERVER_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 echo "==> Cross-compiling VelvetPass Go server for linux/amd64..."
 cd "$SERVER_DIR"
 mkdir -p build
-CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o build/velvetpass-server ./cmd/server
+
+GIT_COMMIT="$(git -C "$SERVER_DIR" rev-parse --short HEAD 2>/dev/null || echo "unknown")"
+if ! git -C "$SERVER_DIR" diff --quiet -- "$SERVER_DIR" 2>/dev/null; then
+  GIT_COMMIT="${GIT_COMMIT}-dirty"
+fi
+BUILD_TIME="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+
+LDFLAGS="-s -w"
+LDFLAGS="${LDFLAGS} -X velvetpass/server/internal/version.GitCommit=${GIT_COMMIT}"
+LDFLAGS="${LDFLAGS} -X velvetpass/server/internal/version.BuildTime=${BUILD_TIME}"
+if [[ -n "${VERSION:-}" ]]; then
+  LDFLAGS="${LDFLAGS} -X velvetpass/server/internal/version.Version=${VERSION}"
+fi
+
+echo "==> Build metadata: commit=${GIT_COMMIT}, built=${BUILD_TIME}${VERSION:+, version=${VERSION}}"
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="$LDFLAGS" -o build/velvetpass-server ./cmd/server
 
 echo "==> Preparing remote directory on $REMOTE_HOST..."
 ssh "$REMOTE_HOST" "sudo mkdir -p $REMOTE_DIR && sudo chown -R ubuntu:ubuntu $REMOTE_DIR"

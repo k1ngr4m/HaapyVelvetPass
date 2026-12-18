@@ -22,6 +22,7 @@ struct LobbyView: View {
                     headerBar
                     heroActionSection
                     gamesCollectionSection
+                    versionFooter
                 }
                 .padding(.horizontal, VPTheme.pagePadding)
                 .padding(.top, 14)
@@ -246,5 +247,21 @@ struct LobbyView: View {
         .background(
             Capsule().fill(VPTheme.bgElevated)
         )
+    }
+
+    private var versionFooter: some View {
+        HStack(spacing: 6) {
+            Spacer()
+            Text("VelvetPass iOS \(AppVersion.fullDisplay)")
+                .font(VPTypography.code(11, weight: .regular))
+                .foregroundColor(VPTheme.textTertiary)
+            if let serverVer = session.serverVersion {
+                Text("· Server v\(serverVer)")
+                    .font(VPTypography.code(11, weight: .regular))
+                    .foregroundColor(VPTheme.textTertiary)
+            }
+            Spacer()
+        }
+        .padding(.top, 4)
     }
 }

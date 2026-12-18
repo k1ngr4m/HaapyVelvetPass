@@ -56,14 +56,17 @@ type Hub struct {
 	summaryCache protocol.RoomSummaryResponse
 	lastActive   time.Time
 
-	status    string
-	hostID    string
-	game      engine.GameEngine
-	session   engine.GameSession
-	players   map[string]*playerSlot
-	nextSeat  int
-	closed    bool
-	onEmptyAt time.Time
+	status           string
+	hostID           string
+	game             engine.GameEngine
+	maxPlayers       int
+	customMaxPlayers bool
+	gameConfig       json.RawMessage
+	session          engine.GameSession
+	players          map[string]*playerSlot
+	nextSeat         int
+	closed           bool
+	onEmptyAt        time.Time
 
 	joinCh    chan joinRequest
 	leaveCh   chan leaveRequest
@@ -73,27 +76,50 @@ type Hub struct {
 	botSeq    int
 }
 
+type HubOptions struct {
+	MaxPlayers       int
+	CustomMaxPlayers bool
+	GameConfig       json.RawMessage
+}
+
 func NewHub(code string, gameEngine engine.GameEngine, registry *engine.Registry, initialHostID string) *Hub {
+	return NewHubWithOptions(code, gameEngine, registry, initialHostID, HubOptions{})
+}
+
+func NewHubWithOptions(code string, gameEngine engine.GameEngine, registry *engine.Registry, initialHostID string, opts HubOptions) *Hub {
 	now := time.Now()
+	maxPlayers := opts.MaxPlayers
+	if maxPlayers <= 0 {
+		maxPlayers = gameEngine.Meta().MaxPlayers
+	}
 	h := &Hub{
-		code:       code,
-		createdAt:  now.UnixMilli(),
-		registry:   registry,
-		lastActive: now,
-		status:     StatusWaiting,
-		hostID:     initialHostID,
-		game:       gameEngine,
-		players:    make(map[string]*playerSlot),
-		nextSeat:   1,
-		joinCh:     make(chan joinRequest, 16),
-		leaveCh:    make(chan leaveRequest, 16),
-		msgCh:      make(chan clientMessage, 64),
-		stopCh:     make(chan struct{}),
-		stoppedCh:  make(chan struct{}),
+		code:             code,
+		createdAt:        now.UnixMilli(),
+		registry:         registry,
+		lastActive:       now,
+		status:           StatusWaiting,
+		hostID:           initialHostID,
+		game:             gameEngine,
+		maxPlayers:       maxPlayers,
+		customMaxPlayers: opts.CustomMaxPlayers,
+		gameConfig:       opts.GameConfig,
+		players:          make(map[string]*playerSlot),
+		nextSeat:         1,
+		joinCh:           make(chan joinRequest, 16),
+		leaveCh:          make(chan leaveRequest, 16),
+		msgCh:            make(chan clientMessage, 64),
+		stopCh:           make(chan struct{}),
+		stoppedCh:        make(chan struct{}),
 	}
 	h.updateSummaryCache()
 	go h.run()
 	return h
+}
+
+func (h *Hub) GameConfig() json.RawMessage {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	return h.gameConfig
 }
 
 func (h *Hub) Code() string { return h.code }
@@ -193,7 +219,6 @@ func (h *Hub) run() {
 
 func (h *Hub) handleJoin(req joinRequest) error {
 	h.touch()
-	meta := h.game.Meta()
 
 	// Reconnect existing player seamlessly into the same seat.
 	if existing, ok := h.players[req.playerID]; ok {
@@ -221,8 +246,8 @@ func (h *Hub) handleJoin(req joinRequest) error {
 		return fmt.Errorf("游戏已开始，暂不支持中途加入")
 	}
 
-	if len(h.players) >= meta.MaxPlayers {
-		return fmt.Errorf("房间人数已满（上限 %d 人）", meta.MaxPlayers)
+	if len(h.players) >= h.maxPlayers {
+		return fmt.Errorf("房间人数已满（上限 %d 人）", h.maxPlayers)
 	}
 
 	seat := h.allocateSeat()
@@ -346,18 +371,22 @@ func (h *Hub) handleClientMessage(playerID string, env protocol.Envelope) {
 			_ = json.Unmarshal(env.Payload, &p)
 		}
 		meta := h.game.Meta()
+		targetFill := meta.MinPlayers
+		if h.customMaxPlayers {
+			targetFill = h.maxPlayers
+		}
 		toAdd := p.Count
 		if toAdd <= 0 {
-			toAdd = meta.MinPlayers - len(h.players)
+			toAdd = targetFill - len(h.players)
 			if toAdd <= 0 {
 				toAdd = 1
 			}
 		}
-		if len(h.players)+toAdd > meta.MaxPlayers {
-			toAdd = meta.MaxPlayers - len(h.players)
+		if len(h.players)+toAdd > h.maxPlayers {
+			toAdd = h.maxPlayers - len(h.players)
 		}
 		if toAdd <= 0 {
-			h.sendError(slot, "room_full", fmt.Sprintf("房间已满（上限 %d 人）", meta.MaxPlayers))
+			h.sendError(slot, "room_full", fmt.Sprintf("房间已满（上限 %d 人）", h.maxPlayers))
 			return
 		}
 		for i := 0; i < toAdd; i++ {
@@ -396,6 +425,54 @@ func (h *Hub) handleClientMessage(playerID string, env protocol.Envelope) {
 		h.updateSummaryCache()
 		h.broadcastRoomState()
 
+	case protocol.TypeRoomConfig:
+		if playerID != h.hostID {
+			h.sendError(slot, "forbidden", "仅房主可以修改房间配置")
+			return
+		}
+		if h.status != StatusWaiting {
+			h.sendError(slot, "invalid_state", "游戏进行中无法修改房间配置")
+			return
+		}
+		var p protocol.RoomConfigPayload
+		if err := json.Unmarshal(env.Payload, &p); err != nil {
+			h.sendError(slot, "bad_payload", "无效的房间配置参数")
+			return
+		}
+		meta := h.game.Meta()
+		newMax := h.maxPlayers
+		newCustomMax := h.customMaxPlayers
+		if p.MaxPlayers > 0 {
+			if p.MaxPlayers < meta.MinPlayers || p.MaxPlayers > meta.MaxPlayers {
+				h.sendError(slot, "invalid_config", fmt.Sprintf("%s 房间人数需在 %d–%d 人之间", meta.Name, meta.MinPlayers, meta.MaxPlayers))
+				return
+			}
+			if p.MaxPlayers < len(h.players) {
+				h.sendError(slot, "invalid_config", fmt.Sprintf("当前已有 %d 位玩家在座，房间人数不能小于在座人数", len(h.players)))
+				return
+			}
+			newMax = p.MaxPlayers
+			newCustomMax = true
+		}
+		newCfg := h.gameConfig
+		if len(p.GameConfig) > 0 && string(p.GameConfig) != "null" {
+			if validator, ok := h.game.(engine.ConfigValidator); ok {
+				validated, err := validator.ValidateConfig(newMax, p.GameConfig)
+				if err != nil {
+					h.sendError(slot, "invalid_config", err.Error())
+					return
+				}
+				newCfg = validated
+			} else {
+				newCfg = p.GameConfig
+			}
+		}
+		h.maxPlayers = newMax
+		h.customMaxPlayers = newCustomMax
+		h.gameConfig = newCfg
+		h.updateSummaryCache()
+		h.broadcastRoomState()
+
 	case protocol.TypeGameSelect:
 		if playerID != h.hostID {
 			h.sendError(slot, "forbidden", "仅房主可以切换游戏")
@@ -416,6 +493,9 @@ func (h *Hub) handleClientMessage(playerID string, env protocol.Envelope) {
 			return
 		}
 		h.game = newGame
+		h.maxPlayers = newGame.Meta().MaxPlayers
+		h.customMaxPlayers = false
+		h.gameConfig = nil
 		h.updateSummaryCache()
 		h.broadcastRoomState()
 
@@ -446,7 +526,11 @@ func (h *Hub) handleClientMessage(playerID string, env protocol.Envelope) {
 			}
 		}
 
-		sess, err := h.game.NewSession(h.code, players, p.Config)
+		startConfig := p.Config
+		if len(startConfig) == 0 || string(startConfig) == "null" {
+			startConfig = h.gameConfig
+		}
+		sess, err := h.game.NewSession(h.code, players, startConfig)
 		if err != nil {
 			h.sendError(slot, "start_failed", err.Error())
 			return
@@ -598,7 +682,7 @@ func (h *Hub) updateSummaryCache() {
 		GameID:      meta.ID,
 		GameMeta:    meta,
 		PlayerCount: humanCount,
-		MaxPlayers:  meta.MaxPlayers,
+		MaxPlayers:  h.maxPlayers,
 	}
 	h.mu.Unlock()
 }
@@ -617,7 +701,8 @@ func (h *Hub) broadcastRoomState() {
 		HostID:     h.hostID,
 		GameID:     meta.ID,
 		GameMeta:   meta,
-		MaxPlayers: meta.MaxPlayers,
+		MaxPlayers: h.maxPlayers,
+		GameConfig: h.gameConfig,
 		Players:    h.sortedPlayers(),
 		CreatedAt:  h.createdAt,
 	}

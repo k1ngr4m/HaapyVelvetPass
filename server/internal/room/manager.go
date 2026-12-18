@@ -2,6 +2,7 @@ package room
 
 import (
 	"crypto/rand"
+	"encoding/json"
 	"fmt"
 	"math/big"
 	"strings"
@@ -37,7 +38,16 @@ func NewManager(registry *engine.Registry, idleTTL time.Duration) *Manager {
 	return m
 }
 
+type CreateRoomOptions struct {
+	MaxPlayers int
+	GameConfig json.RawMessage
+}
+
 func (m *Manager) CreateRoom(gameID, hostID string) (*Hub, error) {
+	return m.CreateRoomWithOptions(gameID, hostID, CreateRoomOptions{})
+}
+
+func (m *Manager) CreateRoomWithOptions(gameID, hostID string, opts CreateRoomOptions) (*Hub, error) {
 	var eng engine.GameEngine
 	var ok bool
 	if gameID == "" {
@@ -53,6 +63,36 @@ func (m *Manager) CreateRoom(gameID, hostID string) (*Hub, error) {
 		}
 	}
 
+	meta := eng.Meta()
+	maxPlayers := meta.MaxPlayers
+	customMax := false
+	if opts.MaxPlayers > 0 {
+		if opts.MaxPlayers < meta.MinPlayers || opts.MaxPlayers > meta.MaxPlayers {
+			return nil, fmt.Errorf("%s 房间人数需在 %d–%d 人之间", meta.Name, meta.MinPlayers, meta.MaxPlayers)
+		}
+		maxPlayers = opts.MaxPlayers
+		customMax = true
+	}
+
+	var normalizedCfg json.RawMessage
+	if len(opts.GameConfig) > 0 && string(opts.GameConfig) != "null" {
+		if validator, ok := eng.(engine.ConfigValidator); ok {
+			validated, err := validator.ValidateConfig(maxPlayers, opts.GameConfig)
+			if err != nil {
+				return nil, err
+			}
+			normalizedCfg = validated
+		} else {
+			normalizedCfg = opts.GameConfig
+		}
+	} else if customMax {
+		if validator, ok := eng.(engine.ConfigValidator); ok {
+			if validated, err := validator.ValidateConfig(maxPlayers, nil); err == nil {
+				normalizedCfg = validated
+			}
+		}
+	}
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -60,7 +100,11 @@ func (m *Manager) CreateRoom(gameID, hostID string) (*Hub, error) {
 	if err != nil {
 		return nil, err
 	}
-	hub := NewHub(code, eng, m.registry, hostID)
+	hub := NewHubWithOptions(code, eng, m.registry, hostID, HubOptions{
+		MaxPlayers:       maxPlayers,
+		CustomMaxPlayers: customMax,
+		GameConfig:       normalizedCfg,
+	})
 	m.rooms[code] = hub
 	return hub, nil
 }

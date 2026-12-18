@@ -227,3 +227,341 @@ button::after {
   justify-content: space-between;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
 }
+
+/* Avalon Room Config Editor (shared by CreateRoomModal & RoomWaitingView) */
+.avalon-cfg {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.avalon-cfg__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.avalon-cfg__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: $gold-primary;
+}
+
+.avalon-cfg__recommend {
+  font-size: 11px;
+  font-weight: 600;
+  color: $gold-light;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: $bg-elevated;
+  border: 1px solid $gold-hairline;
+}
+
+.avalon-cfg__block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.avalon-cfg__label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.avalon-cfg__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: $text-secondary;
+}
+
+.avalon-cfg__hint {
+  font-size: 11px;
+  color: $text-tertiary;
+}
+
+.avalon-cfg__count-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.avalon-cfg__count-pill {
+  height: 34px;
+  border-radius: 10px;
+  background: $bg-elevated;
+  border: 1px solid $gold-hairline;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: $text-primary;
+}
+
+.avalon-cfg__count-pill--active {
+  background: linear-gradient(135deg, $gold-light 0%, $gold-primary 55%, $gold-muted 100%);
+  border-color: transparent;
+  color: $bg-canvas;
+  font-weight: 700;
+}
+
+.avalon-cfg__count-pill--disabled {
+  opacity: 0.4;
+}
+
+.avalon-cfg__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: $bg-elevated;
+}
+
+.avalon-cfg__summary-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.avalon-cfg__summary-total {
+  font-size: 12px;
+  font-weight: 600;
+  color: $gold-light;
+}
+
+.avalon-cfg__summary-total--err {
+  color: $accent-evil;
+}
+
+.avalon-cfg__summary-sep {
+  color: $text-tertiary;
+}
+
+.avalon-cfg__summary-good {
+  font-size: 12px;
+  font-weight: 600;
+  color: $accent-good;
+}
+
+.avalon-cfg__summary-evil {
+  font-size: 12px;
+  font-weight: 600;
+  color: $accent-evil;
+}
+
+.avalon-cfg__status {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.avalon-cfg__status--ok {
+  color: $accent-emerald;
+  background: rgba(61, 139, 110, 0.18);
+}
+
+.avalon-cfg__status--err {
+  color: $accent-evil;
+  background: rgba(168, 66, 75, 0.18);
+}
+
+.avalon-cfg__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.avalon-cfg__group-title {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.avalon-cfg__group-title--good {
+  color: $accent-good;
+}
+
+.avalon-cfg__group-title--evil {
+  color: $accent-evil;
+}
+
+.avalon-cfg-role {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.avalon-cfg-role__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(95, 91, 84, 0.45);
+  flex-shrink: 0;
+}
+
+.avalon-cfg-role__dot--good {
+  background: $accent-good;
+}
+
+.avalon-cfg-role__dot--evil {
+  background: $accent-evil;
+}
+
+.avalon-cfg-role__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.avalon-cfg-role__name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.avalon-cfg-role__name {
+  font-size: 13px;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.avalon-cfg-role__name--off {
+  color: $text-secondary;
+}
+
+.avalon-cfg-role__tag {
+  font-size: 10px;
+  font-weight: 500;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.avalon-cfg-role__tag--good {
+  color: $accent-good;
+  background: rgba(78, 127, 168, 0.16);
+}
+
+.avalon-cfg-role__tag--evil {
+  color: $accent-evil;
+  background: rgba(168, 66, 75, 0.16);
+}
+
+.avalon-cfg-role__sub {
+  display: block;
+  font-size: 11px;
+  color: $text-secondary;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.avalon-cfg-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.avalon-cfg-step-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: $bg-elevated;
+  border: 1px solid $gold-hairline;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.avalon-cfg-step-btn--plus {
+  background: linear-gradient(135deg, $gold-light 0%, $gold-primary 55%, $gold-muted 100%);
+  border-color: transparent;
+  color: $bg-canvas;
+}
+
+.avalon-cfg-step-btn--disabled {
+  background: $bg-elevated;
+  border-color: rgba(212, 175, 106, 0.12);
+  color: $text-tertiary;
+  opacity: 0.45;
+}
+
+.avalon-cfg-step-val {
+  min-width: 18px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: $gold-light;
+}
+
+.avalon-cfg-step-val--zero {
+  color: $text-tertiary;
+}
+
+.avalon-cfg__lady {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.avalon-cfg__lady-info {
+  flex: 1;
+}
+
+.avalon-cfg__lady-title {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: $text-primary;
+}
+
+.avalon-cfg__lady-sub {
+  display: block;
+  font-size: 11px;
+  color: $text-secondary;
+  margin-top: 2px;
+}
+
+.avalon-guest-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.avalon-guest-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: $bg-elevated;
+  border: 1px solid $gold-hairline;
+}
+
+.avalon-guest-chip--good {
+  border-color: rgba(78, 127, 168, 0.35);
+}
+
+.avalon-guest-chip--evil {
+  border-color: rgba(168, 66, 75, 0.35);
+}
+
+.avalon-guest-chip__text {
+  font-size: 12px;
+  font-weight: 500;
+  color: $text-primary;
+}
+
+.avalon-guest-lady {
+  display: block;
+  margin-top: 10px;
+  font-size: 11px;
+  color: $gold-light;
+}

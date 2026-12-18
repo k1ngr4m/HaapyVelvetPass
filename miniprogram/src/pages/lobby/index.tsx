@@ -19,6 +19,7 @@ import { GAME_CATALOG, GameDescriptor } from '../../core/games'
 import { VPHaptics } from '../../core/haptics'
 import { isProfileConfigured } from '../../core/models'
 import { sessionStore, useSession } from '../../core/sessionStore'
+import { formatClientVersion } from '../../core/version'
 import './index.scss'
 
 export default function LobbyPage() {
@@ -231,6 +232,13 @@ export default function LobbyPage() {
             </View>
           )
         })}
+
+        <View className='lobby-version-footer'>
+          <Text className='lobby-version-footer__text'>
+            VelvetPass MiniProgram {formatClientVersion()}
+            {session.serverVersion ? ` · Server v${session.serverVersion}` : ''}
+          </Text>
+        </View>
       </View>
 
       {/* Modals */}
@@ -257,6 +265,7 @@ export default function LobbyPage() {
       <ServerSettingsModal
         visible={showServerModal}
         config={session.serverConfig}
+        serverVersion={session.serverVersion}
         onClose={() => setShowServerModal(false)}
       />
     </View>

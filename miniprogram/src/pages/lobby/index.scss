@@ -333,3 +333,51 @@
   color: $text-secondary;
   margin-top: 2px;
 }
+
+.version-meta-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: $bg-elevated;
+  border: 1px solid $gold-hairline;
+  margin-bottom: 18px;
+}
+
+.version-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.version-meta-row__label {
+  font-size: 12px;
+  color: $text-secondary;
+}
+
+.version-meta-row__value {
+  font-size: 12px;
+  font-family: monospace;
+  color: $text-primary;
+}
+
+.version-meta-row__value--gold {
+  color: $gold-primary;
+}
+
+.version-meta-row__value--muted {
+  color: $text-tertiary;
+}
+
+.lobby-version-footer {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 12px;
+}
+
+.lobby-version-footer__text {
+  font-size: 11px;
+  font-family: monospace;
+  color: $text-tertiary;
+}

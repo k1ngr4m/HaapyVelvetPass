@@ -89,4 +89,27 @@ final class VelvetPassTests: XCTestCase {
         XCTAssertTrue(cfg10.includeOberon)
         XCTAssertTrue(cfg10.ladyOfLake)
     }
+
+    func testAppVersionFormatAndHealthDecoding() throws {
+        XCTAssertFalse(AppVersion.current.isEmpty)
+        XCTAssertFalse(AppVersion.build.isEmpty)
+        XCTAssertTrue(AppVersion.fullDisplay.hasPrefix("v"))
+
+        let healthJSON = """
+        {
+          "status": "ok",
+          "service": "velvetpass-server",
+          "version": "0.1.0",
+          "gitCommit": "abc1234",
+          "buildTime": "2026-12-18T03:43:08Z",
+          "activeRooms": 2,
+          "uptimeSec": 120,
+          "games": []
+        }
+        """
+        let health = try JSONDecoder().decode(HealthResponse.self, from: Data(healthJSON.utf8))
+        XCTAssertEqual(health.version, "0.1.0")
+        XCTAssertEqual(health.gitCommit, "abc1234")
+        XCTAssertEqual(health.buildTime, "2026-12-18T03:43:08Z")
+    }
 }

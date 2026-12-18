@@ -17,6 +17,7 @@ final class RoomSessionStore: ObservableObject {
     @Published var toastError: String?
     @Published private(set) var serverOnline: Bool?
     @Published private(set) var serverActiveRooms: Int = 0
+    @Published private(set) var serverVersion: String?
 
     let config: AppConfig
     private let api: RoomAPIClient
@@ -42,18 +43,43 @@ final class RoomSessionStore: ObservableObject {
             let health = try await api.fetchHealth()
             serverOnline = (health.status == "ok")
             serverActiveRooms = health.activeRooms
+            serverVersion = health.version
         } catch {
             serverOnline = false
+            serverVersion = nil
         }
     }
 
     // MARK: - Room Lifecycle
 
-    func createAndJoinRoom(gameId: String, profile: PlayerProfile) async -> Bool {
+    func createAndJoinRoom(
+        gameId: String,
+        profile: PlayerProfile,
+        maxPlayers: Int? = nil
+    ) async -> Bool {
+        await createAndJoinRoom(
+            gameId: gameId,
+            profile: profile,
+            maxPlayers: maxPlayers,
+            gameConfig: Optional<EmptyPayload>.none
+        )
+    }
+
+    func createAndJoinRoom<C: Codable>(
+        gameId: String,
+        profile: PlayerProfile,
+        maxPlayers: Int? = nil,
+        gameConfig: C?
+    ) async -> Bool {
         toastError = nil
         connectionStatus = .connecting
         do {
-            let created = try await api.createRoom(gameId: gameId, profile: profile)
+            let created = try await api.createRoom(
+                gameId: gameId,
+                profile: profile,
+                maxPlayers: maxPlayers,
+                gameConfig: gameConfig
+            )
             connectToRoom(code: created.roomCode, profile: profile)
             return true
         } catch {
@@ -123,6 +149,13 @@ final class RoomSessionStore: ObservableObject {
 
     func selectGame(id: String) {
         ws.send(type: RoomMessageType.gameSelect, payload: GameSelectPayload(gameId: id))
+    }
+
+    func updateRoomConfig<C: Codable>(maxPlayers: Int? = nil, gameConfig: C) {
+        ws.send(
+            type: RoomMessageType.roomConfig,
+            payload: RoomConfigPayload(maxPlayers: maxPlayers, gameConfig: gameConfig)
+        )
     }
 
     func startGame(allowPreviewMode: Bool = false) {

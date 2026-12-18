@@ -4,8 +4,16 @@ import { Input, Switch, Text, View } from '@tarojs/components'
 import { ServerConfig } from '../core/config'
 import { AVATAR_OPTIONS, extractRoomCode, GAME_CATALOG } from '../core/games'
 import { VPHaptics } from '../core/haptics'
-import { isProfileConfigured, PlayerProfile } from '../core/models'
+import {
+  AvalonGameConfig,
+  getAvalonConfigStats,
+  isProfileConfigured,
+  PlayerProfile,
+  recommendedAvalonConfig
+} from '../core/models'
 import { sessionStore } from '../core/sessionStore'
+import { formatClientVersion } from '../core/version'
+import { AvalonConfigEditor } from './AvalonConfigEditor'
 import { VPAvatarView, VPPrimaryButton, VPSecondaryButton } from './VPComponents'
 
 // MARK: - 1. 玩家名片设置弹窗（对标 ProfileSetupSheet）
@@ -123,11 +131,15 @@ export function CreateRoomModal({
   onSuccess: () => void
 }) {
   const [selectedGameId, setSelectedGameId] = useState(initialGameId || 'avalon')
+  const [avalonConfig, setAvalonConfig] = useState<AvalonGameConfig>(() =>
+    recommendedAvalonConfig(6)
+  )
   const [creating, setCreating] = useState(false)
 
   useEffect(() => {
     if (visible) {
       setSelectedGameId(initialGameId || 'avalon')
+      setAvalonConfig(recommendedAvalonConfig(6))
       setCreating(false)
     }
   }, [visible, initialGameId])
@@ -135,10 +147,23 @@ export function CreateRoomModal({
   if (!visible) return null
 
   const playableGames = GAME_CATALOG.filter((g) => g.status === 'playable')
+  const avalonStats = getAvalonConfigStats(avalonConfig)
+  const canCreate = selectedGameId !== 'avalon' || avalonStats.isValid
+  const createTitle =
+    selectedGameId === 'avalon'
+      ? avalonStats.validationMessage || `立即开房（${avalonConfig.playerCount} 人局）`
+      : '立即开房'
 
   const handleCreate = async () => {
+    if (!canCreate) return
     setCreating(true)
-    const ok = await sessionStore.createAndJoinRoom(selectedGameId)
+    const ok =
+      selectedGameId === 'avalon'
+        ? await sessionStore.createAndJoinRoom(selectedGameId, {
+            maxPlayers: avalonConfig.playerCount,
+            gameConfig: avalonConfig
+          })
+        : await sessionStore.createAndJoinRoom(selectedGameId)
     setCreating(false)
     if (ok) {
       onClose()
@@ -187,9 +212,16 @@ export function CreateRoomModal({
           })}
         </View>
 
+        {selectedGameId === 'avalon' && (
+          <View className='form-field'>
+            <AvalonConfigEditor config={avalonConfig} minPlayerCount={5} onChange={setAvalonConfig} />
+          </View>
+        )}
+
         <VPPrimaryButton
-          title='立即开房'
+          title={createTitle}
           icon='✦'
+          disabled={!canCreate}
           loading={creating}
           onClick={handleCreate}
         />
@@ -298,10 +330,12 @@ export function JoinRoomModal({
 export function ServerSettingsModal({
   visible,
   config,
+  serverVersion,
   onClose
 }: {
   visible: boolean
   config: ServerConfig
+  serverVersion?: string | null
   onClose: () => void
 }) {
   const [host, setHost] = useState(config.host)
@@ -374,6 +408,25 @@ export function ServerSettingsModal({
             color='#D4AF6A'
             onChange={(e) => setUseTLS(e.detail.value)}
           />
+        </View>
+
+        <View className='version-meta-box'>
+          <View className='version-meta-row'>
+            <Text className='version-meta-row__label'>客户端版本</Text>
+            <Text className='version-meta-row__value'>
+              MiniProgram {formatClientVersion()}
+            </Text>
+          </View>
+          <View className='version-meta-row'>
+            <Text className='version-meta-row__label'>服务端版本</Text>
+            <Text
+              className={`version-meta-row__value ${
+                serverVersion ? 'version-meta-row__value--gold' : 'version-meta-row__value--muted'
+              }`}
+            >
+              {serverVersion ? `v${serverVersion}` : '—'}
+            </Text>
+          </View>
         </View>
 
         <View className='modal-actions-stack'>

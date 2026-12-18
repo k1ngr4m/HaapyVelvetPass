@@ -1,0 +1,53 @@
+package transport
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
+	"velvetpass/server/internal/engine"
+	"velvetpass/server/internal/engine/avalon"
+	"velvetpass/server/internal/room"
+	"velvetpass/server/internal/version"
+)
+
+func TestHandleHealthIncludesVersionMetadata(t *testing.T) {
+	registry := engine.NewRegistry()
+	registry.Register(avalon.NewEngine())
+	manager := room.NewManager(registry, time.Minute)
+	defer manager.Shutdown()
+
+	srv := NewServer(manager, registry)
+	req := httptest.NewRequest(http.MethodGet, "/health", nil)
+	rec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected status 200, got %d", rec.Code)
+	}
+
+	var payload struct {
+		Status    string `json:"status"`
+		Service   string `json:"service"`
+		Version   string `json:"version"`
+		GitCommit string `json:"gitCommit"`
+		BuildTime string `json:"buildTime"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("decode health response: %v", err)
+	}
+	if payload.Status != "ok" || payload.Service != "velvetpass-server" {
+		t.Fatalf("unexpected health status/service: %+v", payload)
+	}
+	if payload.Version != version.Version {
+		t.Fatalf("expected version %q, got %q", version.Version, payload.Version)
+	}
+	if payload.GitCommit != version.GitCommit {
+		t.Fatalf("expected gitCommit %q, got %q", version.GitCommit, payload.GitCommit)
+	}
+	if payload.BuildTime != version.BuildTime {
+		t.Fatalf("expected buildTime %q, got %q", version.BuildTime, payload.BuildTime)
+	}
+}

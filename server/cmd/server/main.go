@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"flag"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -13,9 +15,16 @@ import (
 	"velvetpass/server/internal/engine/avalon"
 	"velvetpass/server/internal/room"
 	"velvetpass/server/internal/transport"
+	"velvetpass/server/internal/version"
 )
 
 func main() {
+	showVersion := flag.Bool("version", false, "print server version and exit")
+	flag.Parse()
+	if *showVersion {
+		fmt.Printf("velvetpass-server %s\n", version.String())
+		return
+	}
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "18421"
@@ -34,7 +43,7 @@ func main() {
 	}
 
 	go func() {
-		log.Printf("VelvetPass server listening on :%s", port)
+		log.Printf("VelvetPass server %s listening on :%s", version.String(), port)
 		if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("server error: %v", err)
 		}

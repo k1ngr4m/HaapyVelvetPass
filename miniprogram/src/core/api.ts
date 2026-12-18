@@ -38,17 +38,28 @@ export const RoomAPIClient = {
   createRoom(
     config: ServerConfig,
     gameId: string,
-    profile: PlayerProfile
+    profile: PlayerProfile,
+    options?: {
+      maxPlayers?: number
+      gameConfig?: unknown
+    }
   ): Promise<CreateRoomResponse> {
+    const body: Record<string, unknown> = {
+      gameId,
+      hostId: profile.id,
+      nickname: profile.nickname,
+      avatarId: profile.avatarId
+    }
+    if (options?.maxPlayers) {
+      body.maxPlayers = options.maxPlayers
+    }
+    if (options?.gameConfig !== undefined) {
+      body.gameConfig = options.gameConfig
+    }
     return requestJSON<CreateRoomResponse>(
       `${getHttpBaseUrl(config)}/api/v1/rooms`,
       'POST',
-      {
-        gameId,
-        hostId: profile.id,
-        nickname: profile.nickname,
-        avatarId: profile.avatarId
-      }
+      body
     )
   },
 

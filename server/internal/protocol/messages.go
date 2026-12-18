@@ -13,6 +13,7 @@ const (
 	TypePlayerKick      = "player.kick"
 	TypeBotAdd          = "bot.add"
 	TypeBotRemove       = "bot.remove"
+	TypeRoomConfig      = "room.config"
 	TypeGameSelect      = "game.select"
 	TypeGameStart       = "game.start"
 	TypeGameReturnLobby = "game.return_lobby"
@@ -74,14 +75,15 @@ type GameMeta struct {
 
 // RoomStatePayload is broadcast to all room members whenever room state changes.
 type RoomStatePayload struct {
-	RoomCode   string       `json:"roomCode"`
-	Status     string       `json:"status"` // "waiting" | "playing"
-	HostID     string       `json:"hostId"`
-	GameID     string       `json:"gameId"`
-	GameMeta   GameMeta     `json:"gameMeta"`
-	MaxPlayers int          `json:"maxPlayers"`
-	Players    []PlayerInfo `json:"players"`
-	CreatedAt  int64        `json:"createdAt"`
+	RoomCode   string          `json:"roomCode"`
+	Status     string          `json:"status"` // "waiting" | "playing"
+	HostID     string          `json:"hostId"`
+	GameID     string          `json:"gameId"`
+	GameMeta   GameMeta        `json:"gameMeta"`
+	MaxPlayers int             `json:"maxPlayers"`
+	GameConfig json.RawMessage `json:"gameConfig,omitempty"`
+	Players    []PlayerInfo    `json:"players"`
+	CreatedAt  int64           `json:"createdAt"`
 }
 
 // Inbound client payloads.
@@ -103,6 +105,11 @@ type BotRemovePayload struct {
 
 type GameSelectPayload struct {
 	GameID string `json:"gameId"`
+}
+
+type RoomConfigPayload struct {
+	MaxPlayers int             `json:"maxPlayers,omitempty"`
+	GameConfig json.RawMessage `json:"gameConfig,omitempty"`
 }
 
 type GameStartPayload struct {
@@ -129,16 +136,20 @@ type RoomClosedPayload struct {
 
 // REST request/response models.
 type CreateRoomRequest struct {
-	GameID   string `json:"gameId"`
-	HostID   string `json:"hostId"`
-	Nickname string `json:"nickname"`
-	AvatarID string `json:"avatarId"`
+	GameID     string          `json:"gameId"`
+	HostID     string          `json:"hostId"`
+	Nickname   string          `json:"nickname"`
+	AvatarID   string          `json:"avatarId"`
+	MaxPlayers int             `json:"maxPlayers,omitempty"`
+	GameConfig json.RawMessage `json:"gameConfig,omitempty"`
 }
 
 type CreateRoomResponse struct {
-	RoomCode string   `json:"roomCode"`
-	GameID   string   `json:"gameId"`
-	GameMeta GameMeta `json:"gameMeta"`
+	RoomCode   string          `json:"roomCode"`
+	GameID     string          `json:"gameId"`
+	GameMeta   GameMeta        `json:"gameMeta"`
+	MaxPlayers int             `json:"maxPlayers"`
+	GameConfig json.RawMessage `json:"gameConfig,omitempty"`
 }
 
 type RoomSummaryResponse struct {

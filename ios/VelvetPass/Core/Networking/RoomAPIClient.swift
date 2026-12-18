@@ -34,13 +34,33 @@ final class RoomAPIClient {
         return try await request(url: url, method: "GET")
     }
 
-    func createRoom(gameId: String, profile: PlayerProfile) async throws -> CreateRoomResponse {
+    func createRoom(
+        gameId: String,
+        profile: PlayerProfile,
+        maxPlayers: Int? = nil
+    ) async throws -> CreateRoomResponse {
+        try await createRoom(
+            gameId: gameId,
+            profile: profile,
+            maxPlayers: maxPlayers,
+            gameConfig: Optional<EmptyPayload>.none
+        )
+    }
+
+    func createRoom<C: Codable>(
+        gameId: String,
+        profile: PlayerProfile,
+        maxPlayers: Int? = nil,
+        gameConfig: C?
+    ) async throws -> CreateRoomResponse {
         let url = config.httpBaseURL.appendingPathComponent("api/v1/rooms")
         let body = CreateRoomRequest(
             gameId: gameId,
             hostId: profile.id,
             nickname: profile.nickname,
-            avatarId: profile.avatarId
+            avatarId: profile.avatarId,
+            maxPlayers: maxPlayers,
+            gameConfig: gameConfig
         )
         let data = try JSONEncoder().encode(body)
         return try await request(url: url, method: "POST", body: data)

@@ -25,6 +25,26 @@ const (
 	RoleMinion       RoleID = "minion"
 )
 
+var AllRoleIDs = []RoleID{
+	RoleMerlin,
+	RolePercival,
+	RoleLoyalServant,
+	RoleAssassin,
+	RoleMorgana,
+	RoleMordred,
+	RoleOberon,
+	RoleMinion,
+}
+
+func IsValidRoleID(id RoleID) bool {
+	for _, r := range AllRoleIDs {
+		if r == id {
+			return true
+		}
+	}
+	return false
+}
+
 type RoleInfo struct {
 	ID          RoleID  `json:"id"`
 	Name        string  `json:"name"`
@@ -124,20 +144,30 @@ func makeQuests(q1, q2, q3, q4, q5 int, fourthRequiresTwoFails bool) []QuestSpec
 	}
 }
 
-// GameConfig lets the host customize optional special roles and Lady of the Lake.
+// GameConfig lets the host customize player count, enabled roles, per-role counts, and Lady of the Lake.
 type GameConfig struct {
-	IncludePercival bool `json:"includePercival"`
-	IncludeMorgana  bool `json:"includeMorgana"`
-	IncludeMordred  bool `json:"includeMordred"`
-	IncludeOberon   bool `json:"includeOberon"`
-	LadyOfLake      bool `json:"ladyOfLake"`
-	UseDefault      bool `json:"useDefault"`
+	PlayerCount     int            `json:"playerCount,omitempty"`
+	RoleCounts      map[RoleID]int `json:"roleCounts,omitempty"`
+	IncludePercival bool           `json:"includePercival"`
+	IncludeMorgana  bool           `json:"includeMorgana"`
+	IncludeMordred  bool           `json:"includeMordred"`
+	IncludeOberon   bool           `json:"includeOberon"`
+	LadyOfLake      bool           `json:"ladyOfLake"`
+	UseDefault      bool           `json:"useDefault"`
 }
 
 func DefaultConfigForCount(n int) GameConfig {
+	if n < 5 {
+		n = 5
+	}
+	if n > 10 {
+		n = 10
+	}
+	var cfg GameConfig
 	switch {
 	case n <= 5:
-		return GameConfig{
+		cfg = GameConfig{
+			PlayerCount:     n,
 			IncludePercival: true,
 			IncludeMorgana:  true,
 			IncludeMordred:  false,
@@ -145,7 +175,8 @@ func DefaultConfigForCount(n int) GameConfig {
 			LadyOfLake:      false,
 		}
 	case n == 6:
-		return GameConfig{
+		cfg = GameConfig{
+			PlayerCount:     n,
 			IncludePercival: true,
 			IncludeMorgana:  true,
 			IncludeMordred:  false,
@@ -153,7 +184,8 @@ func DefaultConfigForCount(n int) GameConfig {
 			LadyOfLake:      false,
 		}
 	case n == 7:
-		return GameConfig{
+		cfg = GameConfig{
+			PlayerCount:     n,
 			IncludePercival: true,
 			IncludeMorgana:  true,
 			IncludeMordred:  false,
@@ -161,7 +193,8 @@ func DefaultConfigForCount(n int) GameConfig {
 			LadyOfLake:      true,
 		}
 	case n == 8 || n == 9:
-		return GameConfig{
+		cfg = GameConfig{
+			PlayerCount:     n,
 			IncludePercival: true,
 			IncludeMorgana:  true,
 			IncludeMordred:  true,
@@ -169,7 +202,8 @@ func DefaultConfigForCount(n int) GameConfig {
 			LadyOfLake:      true,
 		}
 	default: // 10
-		return GameConfig{
+		cfg = GameConfig{
+			PlayerCount:     n,
 			IncludePercival: true,
 			IncludeMorgana:  true,
 			IncludeMordred:  true,
@@ -177,38 +211,124 @@ func DefaultConfigForCount(n int) GameConfig {
 			LadyOfLake:      true,
 		}
 	}
+	cfg.RoleCounts = buildRoleCountsFromLegacy(n, cfg)
+	return cfg
 }
 
-// BuildRoleDeck builds a balanced role deck for n players based on host config.
-func BuildRoleDeck(n int, cfg GameConfig) ([]RoleID, BoardRule, error) {
+func buildRoleCountsFromLegacy(n int, cfg GameConfig) map[RoleID]int {
+	counts := make(map[RoleID]int, len(AllRoleIDs))
+	for _, r := range AllRoleIDs {
+		counts[r] = 0
+	}
 	board, err := BoardForPlayerCount(n)
+	if err != nil {
+		return counts
+	}
+
+	goodUsed := 1
+	counts[RoleMerlin] = 1
+	if cfg.IncludePercival && goodUsed < board.GoodCount {
+		counts[RolePercival] = 1
+		goodUsed++
+	}
+	counts[RoleLoyalServant] = board.GoodCount - goodUsed
+
+	evilUsed := 1
+	counts[RoleAssassin] = 1
+	if cfg.IncludeMorgana && evilUsed < board.EvilCount {
+		counts[RoleMorgana] = 1
+		evilUsed++
+	}
+	if cfg.IncludeMordred && evilUsed < board.EvilCount {
+		counts[RoleMordred] = 1
+		evilUsed++
+	}
+	if cfg.IncludeOberon && evilUsed < board.EvilCount {
+		counts[RoleOberon] = 1
+		evilUsed++
+	}
+	counts[RoleMinion] = board.EvilCount - evilUsed
+	return counts
+}
+
+// NormalizeAndValidateConfig validates a host GameConfig against playerCount and returns
+// a normalized config with complete RoleCounts and synced legacy booleans.
+func NormalizeAndValidateConfig(n int, cfg GameConfig) (GameConfig, BoardRule, error) {
+	board, err := BoardForPlayerCount(n)
+	if err != nil {
+		return GameConfig{}, BoardRule{}, err
+	}
+
+	if cfg.UseDefault {
+		return DefaultConfigForCount(n), board, nil
+	}
+
+	if len(cfg.RoleCounts) == 0 {
+		normalized := cfg
+		normalized.PlayerCount = n
+		normalized.RoleCounts = buildRoleCountsFromLegacy(n, cfg)
+		return normalized, board, nil
+	}
+
+	normalizedCounts := make(map[RoleID]int, len(AllRoleIDs))
+	for _, r := range AllRoleIDs {
+		normalizedCounts[r] = 0
+	}
+
+	total := 0
+	goodCount := 0
+	evilCount := 0
+	for roleID, count := range cfg.RoleCounts {
+		if !IsValidRoleID(roleID) {
+			return GameConfig{}, BoardRule{}, fmt.Errorf("未知的阿瓦隆角色：%s", roleID)
+		}
+		if count < 0 {
+			return GameConfig{}, BoardRule{}, fmt.Errorf("角色 %s 数量不能为负数", GetRoleInfo(roleID).Name)
+		}
+		normalizedCounts[roleID] = count
+		total += count
+		if GetRoleInfo(roleID).Faction == FactionGood {
+			goodCount += count
+		} else {
+			evilCount += count
+		}
+	}
+
+	if total != n {
+		return GameConfig{}, BoardRule{}, fmt.Errorf("角色总数（%d）与房间人数（%d）不一致", total, n)
+	}
+	if goodCount < 1 || evilCount < 1 {
+		return GameConfig{}, BoardRule{}, fmt.Errorf("蓝方与红方阵营各至少需要 1 名角色")
+	}
+
+	normalized := GameConfig{
+		PlayerCount:     n,
+		RoleCounts:      normalizedCounts,
+		IncludePercival: normalizedCounts[RolePercival] > 0,
+		IncludeMorgana:  normalizedCounts[RoleMorgana] > 0,
+		IncludeMordred:  normalizedCounts[RoleMordred] > 0,
+		IncludeOberon:   normalizedCounts[RoleOberon] > 0,
+		LadyOfLake:      cfg.LadyOfLake,
+		UseDefault:      false,
+	}
+	return normalized, board, nil
+}
+
+// BuildRoleDeck builds a role deck for n players based on host config.
+func BuildRoleDeck(n int, cfg GameConfig) ([]RoleID, BoardRule, error) {
+	normalized, board, err := NormalizeAndValidateConfig(n, cfg)
 	if err != nil {
 		return nil, BoardRule{}, err
 	}
 
-	goodRoles := []RoleID{RoleMerlin}
-	if cfg.IncludePercival && len(goodRoles) < board.GoodCount {
-		goodRoles = append(goodRoles, RolePercival)
-	}
-	for len(goodRoles) < board.GoodCount {
-		goodRoles = append(goodRoles, RoleLoyalServant)
-	}
-
-	evilRoles := []RoleID{RoleAssassin}
-	if cfg.IncludeMorgana && len(evilRoles) < board.EvilCount {
-		evilRoles = append(evilRoles, RoleMorgana)
-	}
-	if cfg.IncludeMordred && len(evilRoles) < board.EvilCount {
-		evilRoles = append(evilRoles, RoleMordred)
-	}
-	if cfg.IncludeOberon && len(evilRoles) < board.EvilCount {
-		evilRoles = append(evilRoles, RoleOberon)
-	}
-	for len(evilRoles) < board.EvilCount {
-		evilRoles = append(evilRoles, RoleMinion)
+	deck := make([]RoleID, 0, n)
+	for _, roleID := range AllRoleIDs {
+		count := normalized.RoleCounts[roleID]
+		for i := 0; i < count; i++ {
+			deck = append(deck, roleID)
+		}
 	}
 
-	deck := append(goodRoles, evilRoles...)
 	rng := rand.New(rand.NewSource(rand.Int63()))
 	rng.Shuffle(len(deck), func(i, j int) {
 		deck[i], deck[j] = deck[j], deck[i]
@@ -285,12 +405,15 @@ func ComputeVision(viewerID string, roles map[string]RoleID) []VisionHint {
 // BuildNightVoiceScript generates the classic Avalon Voice God narration steps
 // dynamically adapted to the exact special roles present in the current game.
 func BuildNightVoiceScript(deck []RoleID) []string {
+	hasMerlin := false
 	hasPercival := false
 	hasMorgana := false
 	hasMordred := false
 	hasOberon := false
 	for _, r := range deck {
 		switch r {
+		case RoleMerlin:
+			hasMerlin = true
 		case RolePercival:
 			hasPercival = true
 		case RoleMorgana:
@@ -313,18 +436,22 @@ func BuildNightVoiceScript(deck []RoleID) []string {
 	}
 	lines = append(lines, "红方请闭眼。")
 
-	if hasMordred {
-		lines = append(lines, "所有坏人（除莫德雷德外）请竖起大拇指；梅林请睁眼，记住这些隐藏在暗处的叛徒。")
-	} else {
-		lines = append(lines, "所有坏人请竖起大拇指；梅林请睁眼，记住这些隐藏在暗处的叛徒。")
+	if hasMerlin {
+		if hasMordred {
+			lines = append(lines, "所有坏人（除莫德雷德外）请竖起大拇指；梅林请睁眼，记住这些隐藏在暗处的叛徒。")
+		} else {
+			lines = append(lines, "所有坏人请竖起大拇指；梅林请睁眼，记住这些隐藏在暗处的叛徒。")
+		}
+		lines = append(lines, "梅林请闭眼，坏人请收回大拇指。")
 	}
-	lines = append(lines, "梅林请闭眼，坏人请收回大拇指。")
 
 	if hasPercival {
-		if hasMorgana {
+		if hasMerlin && hasMorgana {
 			lines = append(lines, "梅林与莫甘娜请竖起大拇指；派西维尔请睁眼，分辨谁才是真正的梅林。")
-		} else {
+		} else if hasMerlin {
 			lines = append(lines, "梅林请竖起大拇指；派西维尔请睁眼，确认梅林的位置。")
+		} else if hasMorgana {
+			lines = append(lines, "莫甘娜请竖起大拇指；派西维尔请睁眼。")
 		}
 		lines = append(lines, "派西维尔请闭眼，请收回大拇指。")
 	}

@@ -27,3 +27,9 @@ type GameEngine interface {
 	Meta() protocol.GameMeta
 	NewSession(roomCode string, players []protocol.PlayerInfo, config json.RawMessage) (GameSession, error)
 }
+
+// ConfigValidator is an optional interface implemented by games that support
+// validating and normalizing room-level game configuration at room creation or update time.
+type ConfigValidator interface {
+	ValidateConfig(playerCount int, config json.RawMessage) (json.RawMessage, error)
+}

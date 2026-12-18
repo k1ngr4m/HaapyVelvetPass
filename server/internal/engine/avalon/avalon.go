@@ -62,19 +62,46 @@ func (e *Engine) Meta() protocol.GameMeta {
 	}
 }
 
+func (e *Engine) ValidateConfig(playerCount int, rawConfig json.RawMessage) (json.RawMessage, error) {
+	cfg := DefaultConfigForCount(playerCount)
+	if len(rawConfig) > 0 && string(rawConfig) != "null" {
+		var parsed GameConfig
+		if err := json.Unmarshal(rawConfig, &parsed); err != nil {
+			return nil, fmt.Errorf("阿瓦隆房间配置格式无效")
+		}
+		if !parsed.UseDefault {
+			cfg = parsed
+		}
+	}
+	normalized, _, err := NormalizeAndValidateConfig(playerCount, cfg)
+	if err != nil {
+		return nil, err
+	}
+	b, err := json.Marshal(normalized)
+	if err != nil {
+		return nil, err
+	}
+	return b, nil
+}
+
 func (e *Engine) NewSession(roomCode string, players []protocol.PlayerInfo, rawConfig json.RawMessage) (engine.GameSession, error) {
 	cfg := DefaultConfigForCount(len(players))
-	if len(rawConfig) > 0 {
+	if len(rawConfig) > 0 && string(rawConfig) != "null" {
 		var parsed GameConfig
 		if err := json.Unmarshal(rawConfig, &parsed); err == nil && !parsed.UseDefault {
 			cfg = parsed
 		}
 	}
 
-	deck, board, err := BuildRoleDeck(len(players), cfg)
+	normalizedCfg, _, err := NormalizeAndValidateConfig(len(players), cfg)
 	if err != nil {
 		return nil, err
 	}
+	deck, board, err := BuildRoleDeck(len(players), normalizedCfg)
+	if err != nil {
+		return nil, err
+	}
+	cfg = normalizedCfg
 
 	copied := make([]protocol.PlayerInfo, len(players))
 	copy(copied, players)
@@ -548,17 +575,26 @@ func (s *Session) advanceAfterQuestResultLocked() {
 		return
 	}
 	if goodWins >= 3 {
-		s.phase = PhaseAssassination
+		hasMerlin := false
+		hasAssassin := false
 		assassinName := "刺客"
 		for _, p := range s.players {
+			if s.roles[p.ID] == RoleMerlin {
+				hasMerlin = true
+			}
 			if s.roles[p.ID] == RoleAssassin {
+				hasAssassin = true
 				assassinName = p.Nickname
-				break
 			}
 		}
-		msg := fmt.Sprintf("蓝方已完成三次任务！现在进入刺杀阶段，请刺客 %s 亮明身份并指认梅林！", assassinName)
-		s.setVoiceCue(msg, nil)
-		s.appendLog(msg)
+		if hasMerlin && hasAssassin {
+			s.phase = PhaseAssassination
+			msg := fmt.Sprintf("蓝方已完成三次任务！现在进入刺杀阶段，请刺客 %s 亮明身份并指认梅林！", assassinName)
+			s.setVoiceCue(msg, nil)
+			s.appendLog(msg)
+			return
+		}
+		s.finishGameLocked(FactionGood, "蓝方成功完成三次任务，正义阵营获胜！")
 		return
 	}
 

@@ -7,6 +7,7 @@ export const RoomMessageType = {
   playerKick: 'player.kick',
   botAdd: 'bot.add',
   botRemove: 'bot.remove',
+  roomConfig: 'room.config',
   gameSelect: 'game.select',
   gameStart: 'game.start',
   gameReturnLobby: 'game.return_lobby',
@@ -64,6 +65,7 @@ export interface RoomState {
   gameId: string
   gameMeta: ServerGameMeta
   maxPlayers: number
+  gameConfig?: AvalonGameConfig | null
   players: RoomPlayer[]
   createdAt: number
 }
@@ -77,6 +79,8 @@ export interface HealthResponse {
   status: string
   service: string
   version: string
+  gitCommit?: string
+  buildTime?: string
   activeRooms: number
   uptimeSec: number
   games: ServerGameMeta[]
@@ -86,6 +90,8 @@ export interface CreateRoomResponse {
   roomCode: string
   gameId: string
   gameMeta: ServerGameMeta
+  maxPlayers?: number
+  gameConfig?: AvalonGameConfig | null
 }
 
 export interface RoomSummaryResponse {
@@ -106,7 +112,31 @@ export type ConnectionStatus =
 
 // MARK: - Avalon Models
 
+export interface AvalonRoleOption {
+  id: string
+  name: string
+  faction: 'good' | 'evil'
+  subtitle: string
+  isUnique: boolean
+}
+
+export const AVALON_ROLE_OPTIONS: AvalonRoleOption[] = [
+  { id: 'merlin', name: '梅林', faction: 'good', subtitle: '知晓所有坏人（除莫德雷德）', isUnique: true },
+  { id: 'percival', name: '派西维尔', faction: 'good', subtitle: '看到梅林与莫甘娜候选', isUnique: true },
+  { id: 'loyal_servant', name: '亚瑟忠臣', faction: 'good', subtitle: '普通蓝方骑士，可配置多名', isUnique: false },
+  { id: 'assassin', name: '刺客', faction: 'evil', subtitle: '终局拥有一次刺杀梅林机会', isUnique: true },
+  { id: 'morgana', name: '莫甘娜', faction: 'evil', subtitle: '伪装成梅林干扰派西维尔', isUnique: true },
+  { id: 'mordred', name: '莫德雷德', faction: 'evil', subtitle: '梅林无法在夜晚看到你', isUnique: true },
+  { id: 'oberon', name: '奥伯伦', faction: 'evil', subtitle: '独行坏人，不与红方互认', isUnique: true },
+  { id: 'minion', name: '莫德雷德爪牙', faction: 'evil', subtitle: '普通红方随从，可配置多名', isUnique: false }
+]
+
+export const AVALON_GOOD_ROLES = AVALON_ROLE_OPTIONS.filter((r) => r.faction === 'good')
+export const AVALON_EVIL_ROLES = AVALON_ROLE_OPTIONS.filter((r) => r.faction === 'evil')
+
 export interface AvalonGameConfig {
+  playerCount: number
+  roleCounts: Record<string, number>
   includePercival: boolean
   includeMorgana: boolean
   includeMordred: boolean
@@ -115,43 +145,175 @@ export interface AvalonGameConfig {
   useDefault: boolean
 }
 
-export function recommendedAvalonConfig(playerCount: number): AvalonGameConfig {
-  if (playerCount <= 6) {
-    return {
-      includePercival: true,
-      includeMorgana: true,
-      includeMordred: false,
-      includeOberon: false,
-      ladyOfLake: false,
-      useDefault: false
-    }
+export function standardAvalonSplit(playerCount: number): { good: number; evil: number } {
+  switch (playerCount) {
+    case 5:
+      return { good: 3, evil: 2 }
+    case 6:
+      return { good: 4, evil: 2 }
+    case 7:
+      return { good: 4, evil: 3 }
+    case 8:
+      return { good: 5, evil: 3 }
+    case 9:
+      return { good: 6, evil: 3 }
+    default:
+      return { good: 6, evil: 4 }
   }
-  if (playerCount === 7) {
-    return {
-      includePercival: true,
-      includeMorgana: true,
-      includeMordred: false,
-      includeOberon: true,
-      ladyOfLake: true,
-      useDefault: false
-    }
+}
+
+function buildRoleCountsFromLegacy(
+  playerCount: number,
+  flags: {
+    includePercival: boolean
+    includeMorgana: boolean
+    includeMordred: boolean
+    includeOberon: boolean
   }
-  if (playerCount === 8 || playerCount === 9) {
-    return {
-      includePercival: true,
-      includeMorgana: true,
-      includeMordred: true,
-      includeOberon: false,
-      ladyOfLake: true,
-      useDefault: false
-    }
+): Record<string, number> {
+  const split = standardAvalonSplit(playerCount)
+  const counts: Record<string, number> = {}
+  AVALON_ROLE_OPTIONS.forEach((r) => {
+    counts[r.id] = 0
+  })
+
+  let goodUsed = 1
+  counts.merlin = 1
+  if (flags.includePercival && goodUsed < split.good) {
+    counts.percival = 1
+    goodUsed += 1
+  }
+  counts.loyal_servant = Math.max(0, split.good - goodUsed)
+
+  let evilUsed = 1
+  counts.assassin = 1
+  if (flags.includeMorgana && evilUsed < split.evil) {
+    counts.morgana = 1
+    evilUsed += 1
+  }
+  if (flags.includeMordred && evilUsed < split.evil) {
+    counts.mordred = 1
+    evilUsed += 1
+  }
+  if (flags.includeOberon && evilUsed < split.evil) {
+    counts.oberon = 1
+    evilUsed += 1
+  }
+  counts.minion = Math.max(0, split.evil - evilUsed)
+  return counts
+}
+
+export function recommendedAvalonConfig(rawPlayerCount: number): AvalonGameConfig {
+  const playerCount = Math.min(Math.max(rawPlayerCount, 5), 10)
+  const base =
+    playerCount <= 6
+      ? { includePercival: true, includeMorgana: true, includeMordred: false, includeOberon: false, ladyOfLake: false }
+      : playerCount === 7
+      ? { includePercival: true, includeMorgana: true, includeMordred: false, includeOberon: true, ladyOfLake: true }
+      : playerCount === 8 || playerCount === 9
+      ? { includePercival: true, includeMorgana: true, includeMordred: true, includeOberon: false, ladyOfLake: true }
+      : { includePercival: true, includeMorgana: true, includeMordred: true, includeOberon: true, ladyOfLake: true }
+
+  return {
+    playerCount,
+    roleCounts: buildRoleCountsFromLegacy(playerCount, base),
+    ...base,
+    useDefault: false
+  }
+}
+
+export function normalizeAvalonConfig(
+  cfg: Partial<AvalonGameConfig> | null | undefined,
+  fallbackPlayerCount = 6
+): AvalonGameConfig {
+  const playerCount = Math.min(Math.max(cfg?.playerCount || fallbackPlayerCount, 5), 10)
+  if (!cfg) {
+    return recommendedAvalonConfig(playerCount)
+  }
+  const hasRoleCounts = cfg.roleCounts && Object.keys(cfg.roleCounts).length > 0
+  const roleCounts: Record<string, number> = hasRoleCounts
+    ? AVALON_ROLE_OPTIONS.reduce<Record<string, number>>((acc, r) => {
+        acc[r.id] = Math.max(0, Number(cfg.roleCounts?.[r.id] || 0))
+        return acc
+      }, {})
+    : buildRoleCountsFromLegacy(playerCount, {
+        includePercival: cfg.includePercival ?? true,
+        includeMorgana: cfg.includeMorgana ?? true,
+        includeMordred: cfg.includeMordred ?? false,
+        includeOberon: cfg.includeOberon ?? false
+      })
+
+  return {
+    playerCount,
+    roleCounts,
+    includePercival: roleCounts.percival > 0,
+    includeMorgana: roleCounts.morgana > 0,
+    includeMordred: roleCounts.mordred > 0,
+    includeOberon: roleCounts.oberon > 0,
+    ladyOfLake: Boolean(cfg.ladyOfLake),
+    useDefault: false
+  }
+}
+
+export function getAvalonConfigStats(cfg: AvalonGameConfig): {
+  goodCount: number
+  evilCount: number
+  totalRoles: number
+  isValid: boolean
+  validationMessage: string | null
+} {
+  const goodCount = AVALON_GOOD_ROLES.reduce((sum, r) => sum + (cfg.roleCounts[r.id] || 0), 0)
+  const evilCount = AVALON_EVIL_ROLES.reduce((sum, r) => sum + (cfg.roleCounts[r.id] || 0), 0)
+  const totalRoles = goodCount + evilCount
+  let validationMessage: string | null = null
+  if (totalRoles < cfg.playerCount) {
+    validationMessage = `还需增加 ${cfg.playerCount - totalRoles} 个角色（当前 ${totalRoles}/${cfg.playerCount}）`
+  } else if (totalRoles > cfg.playerCount) {
+    validationMessage = `已超出 ${totalRoles - cfg.playerCount} 个角色（当前 ${totalRoles}/${cfg.playerCount}）`
+  } else if (goodCount < 1 || evilCount < 1) {
+    validationMessage = '蓝方与红方阵营各至少需要 1 名角色'
   }
   return {
-    includePercival: true,
-    includeMorgana: true,
-    includeMordred: true,
-    includeOberon: true,
-    ladyOfLake: true,
+    goodCount,
+    evilCount,
+    totalRoles,
+    isValid: validationMessage === null,
+    validationMessage
+  }
+}
+
+export function updateAvalonRoleCount(
+  cfg: AvalonGameConfig,
+  roleId: string,
+  newCount: number
+): AvalonGameConfig {
+  const role = AVALON_ROLE_OPTIONS.find((r) => r.id === roleId)
+  if (!role) return cfg
+  const maxAllowed = role.isUnique ? 1 : cfg.playerCount
+  const clamped = Math.min(Math.max(newCount, 0), maxAllowed)
+  const old = cfg.roleCounts[roleId] || 0
+  if (clamped === old) return cfg
+
+  const nextCounts = { ...cfg.roleCounts, [roleId]: clamped }
+  if (role.isUnique) {
+    const fillerId = role.faction === 'evil' ? 'minion' : 'loyal_servant'
+    const delta = clamped - old
+    const fillerCount = nextCounts[fillerId] || 0
+    const nextTotal = AVALON_ROLE_OPTIONS.reduce((s, r) => s + (nextCounts[r.id] || 0), 0)
+    if (delta > 0 && fillerCount >= delta) {
+      nextCounts[fillerId] = fillerCount - delta
+    } else if (delta < 0 && nextTotal < cfg.playerCount) {
+      nextCounts[fillerId] = fillerCount + -delta
+    }
+  }
+
+  return {
+    ...cfg,
+    roleCounts: nextCounts,
+    includePercival: (nextCounts.percival || 0) > 0,
+    includeMorgana: (nextCounts.morgana || 0) > 0,
+    includeMordred: (nextCounts.mordred || 0) > 0,
+    includeOberon: (nextCounts.oberon || 0) > 0,
     useDefault: false
   }
 }

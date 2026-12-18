@@ -1,7 +1,14 @@
 import { defineConfig, type UserConfigExport } from '@tarojs/cli'
+import fs from 'fs'
 import path from 'path'
 import devConfig from './dev'
 import prodConfig from './prod'
+
+const pkg = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, '..', 'package.json'), 'utf8')
+) as { version?: string }
+const APP_VERSION = pkg.version || '0.1.0'
+const BUILD_TIME = new Date().toISOString()
 
 export default defineConfig<'webpack5'>(async (merge) => {
   const baseConfig: UserConfigExport<'webpack5'> = {
@@ -17,7 +24,10 @@ export default defineConfig<'webpack5'>(async (merge) => {
     sourceRoot: 'src',
     outputRoot: 'dist',
     plugins: [],
-    defineConstants: {},
+    defineConstants: {
+      __APP_VERSION__: JSON.stringify(APP_VERSION),
+      __BUILD_TIME__: JSON.stringify(BUILD_TIME)
+    },
     copy: {
       patterns: [],
       options: {}

@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
-import { Button, Switch, Text, View } from '@tarojs/components'
+import { Button, Text, View } from '@tarojs/components'
 import { VPHaptics } from '../core/haptics'
 import {
+  AVALON_ROLE_OPTIONS,
   AvalonGameConfig,
   ConnectionStatus,
+  getAvalonConfigStats,
+  normalizeAvalonConfig,
   PlayerProfile,
   recommendedAvalonConfig,
   RoomPlayer,
   RoomState
 } from '../core/models'
 import { sessionStore } from '../core/sessionStore'
+import { AvalonConfigEditor } from './AvalonConfigEditor'
 import {
   VPAvatarView,
   VPLuxuryCard,
@@ -34,13 +38,14 @@ export function RoomWaitingView({
   const [avalonConfig, setAvalonConfig] = useState<AvalonGameConfig>(() =>
     recommendedAvalonConfig(6)
   )
-  const [didManualEdit, setDidManualEdit] = useState(false)
 
   const players = room?.players || []
   const playerCount = players.length
+  const targetPlayerCount = room?.maxPlayers || avalonConfig.playerCount
   const botCount = players.filter((p) => p.isBot).length
   const isHost = Boolean(room && room.hostId === profile.id)
   const me = players.find((p) => p.id === profile.id)
+  const avalonStats = getAvalonConfigStats(avalonConfig)
 
   const allGuestsReady =
     Boolean(room) && players.every((p) => p.isHost || p.isReady)
@@ -48,14 +53,16 @@ export function RoomWaitingView({
     Boolean(room) &&
     isHost &&
     allGuestsReady &&
-    playerCount >= (room?.gameMeta.minPlayers || 5) &&
-    playerCount <= (room?.gameMeta.maxPlayers || 10)
+    (room?.gameId === 'avalon'
+      ? avalonStats.isValid && playerCount === avalonConfig.playerCount
+      : playerCount >= (room?.gameMeta.minPlayers || 5) &&
+        playerCount <= (room?.maxPlayers || 10))
 
   useEffect(() => {
-    if (!didManualEdit && playerCount >= 5) {
-      setAvalonConfig(recommendedAvalonConfig(playerCount))
+    if (room && room.gameId === 'avalon') {
+      setAvalonConfig(normalizeAvalonConfig(room.gameConfig, room.maxPlayers))
     }
-  }, [playerCount, didManualEdit])
+  }, [room?.gameId, room?.maxPlayers, room?.gameConfig])
 
   const renderConnectionPill = () => {
     switch (connectionStatus.state) {
@@ -83,21 +90,34 @@ export function RoomWaitingView({
     setTimeout(() => setCopied(false), 1500)
   }
 
-  const updateConfigField = (key: keyof AvalonGameConfig, value: boolean) => {
-    setDidManualEdit(true)
-    setAvalonConfig((prev) => ({ ...prev, [key]: value }))
+  const handleAvalonConfigChange = (next: AvalonGameConfig) => {
+    setAvalonConfig(next)
+    const nextStats = getAvalonConfigStats(next)
+    if (nextStats.isValid) {
+      sessionStore.updateRoomConfig(next.playerCount, next)
+    }
   }
 
   const startButtonTitle = (() => {
     if (!room) return '开始游戏'
     if (!allGuestsReady) return '等待所有玩家准备...'
+    if (room.gameId === 'avalon') {
+      if (avalonStats.validationMessage) return avalonStats.validationMessage
+      if (playerCount < avalonConfig.playerCount) {
+        return `还差 ${avalonConfig.playerCount - playerCount} 人（可点上方一键补位 AI）`
+      }
+      if (playerCount > avalonConfig.playerCount) {
+        return `在座人数超出配置的 ${avalonConfig.playerCount} 人局`
+      }
+      return `开始阿瓦隆（${avalonConfig.playerCount} 人局）`
+    }
     if (playerCount < room.gameMeta.minPlayers) {
       return `至少需要 ${room.gameMeta.minPlayers} 人开局（可点上方补位 AI）`
     }
     return `开始 ${room.gameMeta.name}（${playerCount} 人局）`
   })()
 
-  const totalSlots = Math.max(playerCount, Math.min(room?.maxPlayers || 10, 6))
+  const totalSlots = Math.max(playerCount, room?.maxPlayers || 6)
 
   const renderPlayerCard = (player: RoomPlayer) => {
     const tag = player.isHost
@@ -181,9 +201,9 @@ export function RoomWaitingView({
               </Text>
               <Text className='room-hero__title'>{room?.gameMeta.name || '加载中...'}</Text>
             </View>
-            {room?.gameMeta && (
+            {room && (
               <Text className='room-hero__count'>
-                {playerCount} / {room.gameMeta.maxPlayers} 人
+                {playerCount} / {room.maxPlayers} 人
               </Text>
             )}
           </View>
@@ -244,7 +264,7 @@ export function RoomWaitingView({
               </View>
 
               <View className='bot-btn-row'>
-                {playerCount < (room?.gameMeta.minPlayers || 5) && (
+                {playerCount < targetPlayerCount && (
                   <View
                     className='bot-pill bot-pill--gold'
                     onClick={() => {
@@ -252,18 +272,20 @@ export function RoomWaitingView({
                       sessionStore.addBots(0)
                     }}
                   >
-                    <Text>✦ 一键补齐 5 人</Text>
+                    <Text>✦ 一键补齐 {targetPlayerCount} 人</Text>
                   </View>
                 )}
-                <View
-                  className='bot-pill'
-                  onClick={() => {
-                    VPHaptics.light()
-                    sessionStore.addBots(1)
-                  }}
-                >
-                  <Text>＋1 AI</Text>
-                </View>
+                {playerCount < targetPlayerCount && (
+                  <View
+                    className='bot-pill'
+                    onClick={() => {
+                      VPHaptics.light()
+                      sessionStore.addBots(1)
+                    }}
+                  >
+                    <Text>＋1 AI</Text>
+                  </View>
+                )}
                 {botCount > 0 && (
                   <View
                     className='bot-pill'
@@ -280,76 +302,48 @@ export function RoomWaitingView({
 
             {room?.gameId === 'avalon' && (
               <VPLuxuryCard className='room-section'>
-                <View className='card-subhead'>
-                  <Text className='card-subhead__title'>⛨ 阿瓦隆角色板子</Text>
-                  <Text
-                    className='recommend-chip'
-                    onClick={() => {
-                      VPHaptics.light()
-                      setDidManualEdit(false)
-                      setAvalonConfig(recommendedAvalonConfig(Math.max(playerCount, 5)))
-                    }}
-                  >
-                    按人数推荐
-                  </Text>
-                </View>
-
-                <Text className='board-note'>
-                  默认必含：梅林（蓝）、刺客（红），其余席位自动补齐忠臣与爪牙。
-                </Text>
-
-                <View className='role-toggles'>
-                  <RoleToggleRow
-                    title='派西维尔（蓝）'
-                    subtitle='看到梅林与莫甘娜候选'
-                    checked={avalonConfig.includePercival}
-                    onChange={(v) => updateConfigField('includePercival', v)}
-                  />
-                  <RoleToggleRow
-                    title='莫甘娜（红）'
-                    subtitle='伪装成梅林干扰派西维尔'
-                    checked={avalonConfig.includeMorgana}
-                    onChange={(v) => updateConfigField('includeMorgana', v)}
-                  />
-                  <RoleToggleRow
-                    title='莫德雷德（红）'
-                    subtitle='梅林无法在夜晚看到你'
-                    checked={avalonConfig.includeMordred}
-                    onChange={(v) => updateConfigField('includeMordred', v)}
-                  />
-                  <RoleToggleRow
-                    title='奥伯伦（红）'
-                    subtitle='独行坏人，不与红方互认'
-                    checked={avalonConfig.includeOberon}
-                    onChange={(v) => updateConfigField('includeOberon', v)}
-                  />
-                  <View className='vp-divider' />
-                  <RoleToggleRow
-                    title='湖中仙女扩展'
-                    subtitle='第 2/3/4 轮任务后私密查验阵营（7人+推荐）'
-                    checked={avalonConfig.ladyOfLake}
-                    onChange={(v) => updateConfigField('ladyOfLake', v)}
-                  />
-                </View>
+                <AvalonConfigEditor
+                  config={avalonConfig}
+                  minPlayerCount={Math.max(5, playerCount)}
+                  onChange={handleAvalonConfigChange}
+                />
               </VPLuxuryCard>
             )}
           </>
         ) : (
           <VPLuxuryCard className='room-section'>
             <View className='card-subhead'>
-              <Text className='card-subhead__title'>♛ 阵营配置建议</Text>
-              <Text className='card-subhead__hint'>黄金人数 6–8 人 · 支持湖中仙女</Text>
+              <Text className='card-subhead__title'>⛨ 本局阿瓦隆配置</Text>
+              <Text className='card-subhead__hint'>
+                {avalonConfig.playerCount} 人局 · {avalonStats.goodCount} 蓝 {avalonStats.evilCount} 红
+              </Text>
             </View>
-            <View className='faction-preview-row'>
-              <View className='faction-chip faction-chip--good'>
-                <Text className='faction-chip__title'>蓝方 · 亚瑟忠臣</Text>
-                <Text className='faction-chip__roles'>梅林 / 派西维尔 / 忠臣</Text>
-              </View>
-              <View className='faction-chip faction-chip--evil'>
-                <Text className='faction-chip__title'>红方 · 莫德雷德</Text>
-                <Text className='faction-chip__roles'>刺客 / 莫甘娜 / 莫德雷德 / 奥伯伦</Text>
-              </View>
+            <View className='avalon-guest-roles'>
+              {AVALON_ROLE_OPTIONS.filter((r) => (avalonConfig.roleCounts[r.id] || 0) > 0).map(
+                (r) => (
+                  <View
+                    key={r.id}
+                    className={`avalon-guest-chip ${
+                      r.faction === 'evil' ? 'avalon-guest-chip--evil' : 'avalon-guest-chip--good'
+                    }`}
+                  >
+                    <View
+                      className={`avalon-cfg-role__dot ${
+                        r.faction === 'evil'
+                          ? 'avalon-cfg-role__dot--evil'
+                          : 'avalon-cfg-role__dot--good'
+                      }`}
+                    />
+                    <Text className='avalon-guest-chip__text'>
+                      {r.name} ×{avalonConfig.roleCounts[r.id]}
+                    </Text>
+                  </View>
+                )
+              )}
             </View>
+            {avalonConfig.ladyOfLake && (
+              <Text className='avalon-guest-lady'>已开启：湖中仙女扩展</Text>
+            )}
           </VPLuxuryCard>
         )}
       </View>
@@ -378,32 +372,6 @@ export function RoomWaitingView({
           />
         )}
       </View>
-    </View>
-  )
-}
-
-function RoleToggleRow({
-  title,
-  subtitle,
-  checked,
-  onChange
-}: {
-  title: string
-  subtitle: string
-  checked: boolean
-  onChange: (val: boolean) => void
-}) {
-  return (
-    <View className='role-toggle-row'>
-      <View className='role-toggle-row__info'>
-        <Text className='role-toggle-row__title'>{title}</Text>
-        <Text className='role-toggle-row__sub'>{subtitle}</Text>
-      </View>
-      <Switch
-        checked={checked}
-        color='#D4AF6A'
-        onChange={(e) => onChange(e.detail.value)}
-      />
     </View>
   )
 }

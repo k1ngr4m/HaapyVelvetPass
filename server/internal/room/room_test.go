@@ -148,3 +148,82 @@ func TestRoomLifecycleAndAvalonStub(t *testing.T) {
 		t.Fatalf("expected host transfer to p2, got %s", rs.HostID)
 	}
 }
+
+func TestCreateRoomWithAvalonCustomConfig(t *testing.T) {
+	reg := engine.NewRegistry()
+	reg.Register(avalon.NewEngine())
+	mgr := NewManager(reg, 5*time.Minute)
+	defer mgr.Shutdown()
+
+	customCfg := avalon.GameConfig{
+		PlayerCount: 7,
+		RoleCounts: map[avalon.RoleID]int{
+			avalon.RoleMerlin:       1,
+			avalon.RolePercival:     1,
+			avalon.RoleLoyalServant: 2,
+			avalon.RoleAssassin:     1,
+			avalon.RoleMorgana:      1,
+			avalon.RoleMordred:      1,
+			avalon.RoleOberon:       0,
+			avalon.RoleMinion:       0,
+		},
+		LadyOfLake: true,
+	}
+	rawCfg, _ := json.Marshal(customCfg)
+
+	// Invalid mismatch should be rejected at room creation.
+	if _, err := mgr.CreateRoomWithOptions(avalon.GameID, "p1", CreateRoomOptions{
+		MaxPlayers: 6,
+		GameConfig: rawCfg,
+	}); err == nil {
+		t.Fatalf("expected error when role count total (7) != maxPlayers (6)")
+	}
+
+	// Valid 7-player config should succeed and persist on room.
+	hub, err := mgr.CreateRoomWithOptions(avalon.GameID, "p1", CreateRoomOptions{
+		MaxPlayers: 7,
+		GameConfig: rawCfg,
+	})
+	if err != nil {
+		t.Fatalf("CreateRoomWithOptions failed: %v", err)
+	}
+	if hub.Summary().MaxPlayers != 7 {
+		t.Fatalf("expected summary maxPlayers=7, got %d", hub.Summary().MaxPlayers)
+	}
+
+	s1 := newMockSink()
+	if err := hub.Join("p1", "房主", "crown", s1); err != nil {
+		t.Fatalf("p1 join failed: %v", err)
+	}
+
+	// Fill AI bots with Count=0 should fill up to configured maxPlayers (7).
+	botAddEnv, _ := protocol.NewEnvelope(protocol.TypeBotAdd, protocol.BotAddPayload{Count: 0})
+	hub.HandleMessage("p1", botAddEnv)
+	time.Sleep(50 * time.Millisecond)
+
+	env, ok := s1.lastOfType(protocol.TypeRoomState)
+	if !ok {
+		t.Fatalf("expected room.state")
+	}
+	var rs protocol.RoomStatePayload
+	if err := json.Unmarshal(env.Payload, &rs); err != nil {
+		t.Fatalf("unmarshal room.state: %v", err)
+	}
+	if rs.MaxPlayers != 7 || len(rs.Players) != 7 {
+		t.Fatalf("expected 7/7 players, got %d/%d", len(rs.Players), rs.MaxPlayers)
+	}
+	if len(rs.GameConfig) == 0 {
+		t.Fatalf("expected gameConfig in room.state")
+	}
+
+	// Starting game without explicit start config should use room's gameConfig.
+	startEnv, _ := protocol.NewEnvelope(protocol.TypeGameStart, protocol.GameStartPayload{})
+	hub.HandleMessage("p1", startEnv)
+	gameEnv, ok := s1.waitForType(protocol.TypeGameState, 2*time.Second)
+	if !ok {
+		t.Fatalf("expected game.state after start")
+	}
+	if !strings.Contains(string(gameEnv.Payload), `"ladyOfLake":true`) {
+		t.Fatalf("expected room gameConfig ladyOfLake=true in game.state: %s", string(gameEnv.Payload))
+	}
+}

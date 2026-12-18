@@ -7,12 +7,12 @@ struct RoomWaitingView: View {
     @State private var showQRSheet = false
     @State private var copiedFeedback = false
     @State private var avalonConfig = AvalonGameConfig.recommended(for: 6)
-    @State private var didManualEditConfig = false
 
     private var room: RoomState? { session.roomState }
     private var isHost: Bool { session.isHost(profileId: profile.id) }
     private var me: RoomPlayer? { session.currentPlayer(for: profile.id) }
     private var playerCount: Int { room?.players.count ?? 0 }
+    private var targetPlayerCount: Int { room?.maxPlayers ?? avalonConfig.playerCount }
     private var botCount: Int { room?.players.filter(\.isBot).count ?? 0 }
 
     private var allGuestsReady: Bool {
@@ -22,7 +22,10 @@ struct RoomWaitingView: View {
 
     private var canStartGame: Bool {
         guard let room, isHost, allGuestsReady else { return false }
-        return room.players.count >= room.gameMeta.minPlayers && room.players.count <= room.gameMeta.maxPlayers
+        if room.gameId == "avalon" {
+            return avalonConfig.isValid && room.players.count == avalonConfig.playerCount
+        }
+        return room.players.count >= room.gameMeta.minPlayers && room.players.count <= room.maxPlayers
     }
 
     var body: some View {
@@ -42,8 +45,21 @@ struct RoomWaitingView: View {
                         if isHost {
                             aiBotControlCard
                             if room?.gameId == "avalon" {
-                                avalonBoardConfigCard
+                                AvalonConfigEditorView(
+                                    config: $avalonConfig,
+                                    minPlayerCount: max(5, playerCount),
+                                    onCommit: { updated in
+                                        if updated.isValid {
+                                            session.updateRoomConfig(
+                                                maxPlayers: updated.playerCount,
+                                                gameConfig: updated
+                                            )
+                                        }
+                                    }
+                                )
                             }
+                        } else if room?.gameId == "avalon" {
+                            guestAvalonConfigCard
                         } else if let plugin = GameRegistry.shared.plugin(for: room?.gameId ?? "avalon") {
                             VPLuxuryCard(padding: 16) {
                                 plugin.makeLobbyConfigPreview()
@@ -64,10 +80,11 @@ struct RoomWaitingView: View {
                     )
             }
         }
-        .onChange(of: playerCount) { newCount in
-            if !didManualEditConfig && newCount >= 5 {
-                avalonConfig = AvalonGameConfig.recommended(for: newCount)
-            }
+        .onAppear {
+            syncConfigFromRoom()
+        }
+        .onChange(of: session.roomState) { _ in
+            syncConfigFromRoom()
         }
         .sheet(isPresented: $showQRSheet) {
             if let room {
@@ -131,8 +148,8 @@ struct RoomWaitingView: View {
                             .foregroundColor(VPTheme.textPrimary)
                     }
                     Spacer()
-                    if let meta = room?.gameMeta {
-                        Text("\(playerCount) / \(meta.maxPlayers) 人")
+                    if let room {
+                        Text("\(playerCount) / \(room.maxPlayers) 人")
                             .font(VPTypography.code(14, weight: .semibold))
                             .foregroundColor(VPTheme.goldLight)
                             .padding(.horizontal, 10)
@@ -209,7 +226,7 @@ struct RoomWaitingView: View {
             }
 
             let players = room?.players ?? []
-            let totalSlots = max(players.count, min(room?.maxPlayers ?? 10, 6))
+            let totalSlots = max(players.count, room?.maxPlayers ?? 6)
 
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                 ForEach(0..<totalSlots, id: \.self) { index in
@@ -342,13 +359,15 @@ struct RoomWaitingView: View {
                 }
 
                 HStack(spacing: 10) {
-                    if playerCount < (room?.gameMeta.minPlayers ?? 5) {
-                        botPillButton(title: "一键补齐 5 人", icon: "sparkles", highlight: true) {
+                    if playerCount < targetPlayerCount {
+                        botPillButton(title: "一键补齐 \(targetPlayerCount) 人", icon: "sparkles", highlight: true) {
                             session.addBots(count: 0)
                         }
                     }
-                    botPillButton(title: "+1 AI", icon: "plus", highlight: false) {
-                        session.addBots(count: 1)
+                    if playerCount < targetPlayerCount {
+                        botPillButton(title: "+1 AI", icon: "plus", highlight: false) {
+                            session.addBots(count: 1)
+                        }
                     }
                     if botCount > 0 {
                         botPillButton(title: "移除 1 位", icon: "minus", highlight: false) {
@@ -385,64 +404,56 @@ struct RoomWaitingView: View {
         }
     }
 
-    // MARK: - Avalon Role Board Config (Host)
+    // MARK: - Avalon Room Config Sync & Guest Read-Only Card
 
-    private var avalonBoardConfigCard: some View {
-        VPLuxuryCard(padding: 16) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Label("阿瓦隆角色板子", systemImage: "shield.lefthalf.filled")
-                        .font(VPTypography.headline(14))
-                        .foregroundColor(VPTheme.goldPrimary)
-                    Spacer()
-                    Button {
-                        VPHaptics.light()
-                        didManualEditConfig = false
-                        avalonConfig = AvalonGameConfig.recommended(for: max(playerCount, 5))
-                    } label: {
-                        Text("按人数推荐")
-                            .font(VPTypography.caption(11, weight: .semibold))
-                            .foregroundColor(VPTheme.goldLight)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(Capsule().fill(VPTheme.bgElevated))
-                    }
-                }
-
-                Text("默认必含：梅林（蓝）、刺客（红），其余席位自动补齐忠臣与爪牙。")
-                    .font(VPTypography.caption(11))
-                    .foregroundColor(VPTheme.textSecondary)
-
-                VStack(spacing: 8) {
-                    roleToggleRow(title: "派西维尔（蓝）", subtitle: "看到梅林与莫甘娜候选", isOn: $avalonConfig.includePercival)
-                    roleToggleRow(title: "莫甘娜（红）", subtitle: "伪装成梅林干扰派西维尔", isOn: $avalonConfig.includeMorgana)
-                    roleToggleRow(title: "莫德雷德（红）", subtitle: "梅林无法在夜晚看到你", isOn: $avalonConfig.includeMordred)
-                    roleToggleRow(title: "奥伯伦（红）", subtitle: "独行坏人，不与红方互认", isOn: $avalonConfig.includeOberon)
-                    Divider().background(VPTheme.goldHairline)
-                    roleToggleRow(title: "湖中仙女扩展", subtitle: "第 2/3/4 轮任务后私密查验阵营（7人+推荐）", isOn: $avalonConfig.ladyOfLake)
-                }
-            }
+    private func syncConfigFromRoom() {
+        guard let room, room.gameId == "avalon" else { return }
+        if let decoded = room.decodedAvalonConfig {
+            avalonConfig = decoded
+        } else {
+            avalonConfig = AvalonGameConfig.recommended(for: room.maxPlayers)
         }
     }
 
-    private func roleToggleRow(title: String, subtitle: String, isOn: Binding<Bool>) -> some View {
-        Toggle(isOn: Binding(
-            get: { isOn.wrappedValue },
-            set: {
-                didManualEditConfig = true
-                isOn.wrappedValue = $0
-            }
-        )) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(VPTypography.body(13, weight: .medium))
-                    .foregroundColor(VPTheme.textPrimary)
-                Text(subtitle)
-                    .font(VPTypography.caption(11))
-                    .foregroundColor(VPTheme.textSecondary)
+    private var guestAvalonConfigCard: some View {
+        VPLuxuryCard(padding: 16) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Label("本局阿瓦隆配置", systemImage: "shield.lefthalf.filled")
+                        .font(VPTypography.headline(14))
+                        .foregroundColor(VPTheme.goldPrimary)
+                    Spacer()
+                    Text("\(avalonConfig.playerCount) 人局 · \(avalonConfig.goodCount) 蓝 \(avalonConfig.evilCount) 红")
+                        .font(VPTypography.caption(11, weight: .semibold))
+                        .foregroundColor(VPTheme.goldLight)
+                }
+
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], alignment: .leading, spacing: 8) {
+                    ForEach(Array(avalonConfig.activeRoleSummaryItems.enumerated()), id: \.offset) { _, item in
+                        let accent = item.isEvil ? VPTheme.accentEvil : VPTheme.accentGood
+                        HStack(spacing: 4) {
+                            Circle().fill(accent).frame(width: 6, height: 6)
+                            Text("\(item.name) ×\(item.count)")
+                                .font(VPTypography.caption(12, weight: .medium))
+                                .foregroundColor(VPTheme.textPrimary)
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(VPTheme.bgElevated))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .strokeBorder(accent.opacity(0.35), lineWidth: 0.7)
+                        )
+                    }
+                }
+
+                if avalonConfig.ladyOfLake {
+                    Text("已开启：湖中仙女扩展")
+                        .font(VPTypography.caption(11))
+                        .foregroundColor(VPTheme.goldLight)
+                }
             }
         }
-        .tint(VPTheme.goldPrimary)
     }
 
     // MARK: - Bottom Action Bar
@@ -475,6 +486,18 @@ struct RoomWaitingView: View {
     private var startButtonTitle: String {
         guard let room else { return "开始游戏" }
         if !allGuestsReady { return "等待所有玩家准备..." }
+        if room.gameId == "avalon" {
+            if let msg = avalonConfig.validationMessage {
+                return msg
+            }
+            if room.players.count < avalonConfig.playerCount {
+                return "还差 \(avalonConfig.playerCount - room.players.count) 人（可点上方一键补位 AI）"
+            }
+            if room.players.count > avalonConfig.playerCount {
+                return "在座人数超出配置的 \(avalonConfig.playerCount) 人局"
+            }
+            return "开始阿瓦隆（\(avalonConfig.playerCount) 人局）"
+        }
         if room.players.count < room.gameMeta.minPlayers {
             return "至少需要 \(room.gameMeta.minPlayers) 人开局（可点上方一键补位 AI）"
         }

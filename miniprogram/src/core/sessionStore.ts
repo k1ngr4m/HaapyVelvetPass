@@ -25,6 +25,7 @@ export interface SessionSnapshot {
   serverConfig: ServerConfig
   serverOnline: boolean | null
   serverActiveRooms: number
+  serverVersion: string | null
   roomState: RoomState | null
   gameState: AvalonGameState | null
   connectionStatus: ConnectionStatus
@@ -45,6 +46,7 @@ class RoomSessionStore {
       serverConfig: loadServerConfig(),
       serverOnline: null,
       serverActiveRooms: 0,
+      serverVersion: null,
       roomState: null,
       gameState: null,
       connectionStatus: { state: 'idle' },
@@ -105,20 +107,27 @@ class RoomSessionStore {
       const health = await RoomAPIClient.fetchHealth(this.snapshot.serverConfig)
       this.update({
         serverOnline: health.status === 'ok',
-        serverActiveRooms: health.activeRooms || 0
+        serverActiveRooms: health.activeRooms || 0,
+        serverVersion: health.version || null
       })
     } catch {
-      this.update({ serverOnline: false })
+      this.update({ serverOnline: false, serverVersion: null })
     }
   }
 
   // MARK: - Room Lifecycle
 
-  public async createAndJoinRoom(gameId: string): Promise<boolean> {
+  public async createAndJoinRoom(
+    gameId: string,
+    options?: {
+      maxPlayers?: number
+      gameConfig?: unknown
+    }
+  ): Promise<boolean> {
     const { serverConfig, profile } = this.snapshot
     this.update({ toastError: null, connectionStatus: { state: 'connecting' } })
     try {
-      const created = await RoomAPIClient.createRoom(serverConfig, gameId, profile)
+      const created = await RoomAPIClient.createRoom(serverConfig, gameId, profile, options)
       this.connectToRoom(created.roomCode)
       return true
     } catch (err) {
@@ -197,6 +206,13 @@ class RoomSessionStore {
 
   public selectGame(gameId: string): void {
     this.ws.send(RoomMessageType.gameSelect, { gameId })
+  }
+
+  public updateRoomConfig(maxPlayers: number | undefined, gameConfig: unknown): void {
+    this.ws.send(RoomMessageType.roomConfig, {
+      maxPlayers,
+      gameConfig
+    })
   }
 
   public startGame<C>(config?: C, allowPreviewMode = false): void {

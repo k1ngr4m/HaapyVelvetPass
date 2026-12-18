@@ -9,9 +9,8 @@ import (
 	"velvetpass/server/internal/engine"
 	"velvetpass/server/internal/protocol"
 	"velvetpass/server/internal/room"
+	"velvetpass/server/internal/version"
 )
-
-const ServerVersion = "0.1.0-skeleton"
 
 type Server struct {
 	manager  *room.Manager
@@ -51,7 +50,9 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"status":      "ok",
 		"service":     "velvetpass-server",
-		"version":     ServerVersion,
+		"version":     version.Version,
+		"gitCommit":   version.GitCommit,
+		"buildTime":   version.BuildTime,
 		"activeRooms": s.manager.ActiveRoomCount(),
 		"uptimeSec":   int64(time.Since(s.started).Seconds()),
 		"games":       s.registry.ListMeta(),
@@ -78,16 +79,21 @@ func (s *Server) handleCreateRoom(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	hub, err := s.manager.CreateRoom(req.GameID, req.HostID)
+	hub, err := s.manager.CreateRoomWithOptions(req.GameID, req.HostID, room.CreateRoomOptions{
+		MaxPlayers: req.MaxPlayers,
+		GameConfig: req.GameConfig,
+	})
 	if err != nil {
 		writeJSONError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	summary := hub.Summary()
 	writeJSON(w, http.StatusCreated, protocol.CreateRoomResponse{
-		RoomCode: summary.RoomCode,
-		GameID:   summary.GameID,
-		GameMeta: summary.GameMeta,
+		RoomCode:   summary.RoomCode,
+		GameID:     summary.GameID,
+		GameMeta:   summary.GameMeta,
+		MaxPlayers: summary.MaxPlayers,
+		GameConfig: hub.GameConfig(),
 	})
 }
 

@@ -9,6 +9,7 @@ enum RoomMessageType {
     static let playerKick = "player.kick"
     static let botAdd = "bot.add"
     static let botRemove = "bot.remove"
+    static let roomConfig = "room.config"
     static let gameSelect = "game.select"
     static let gameStart = "game.start"
     static let gameReturnLobby = "game.return_lobby"
@@ -42,13 +43,23 @@ struct RawEnvelope: Decodable {
 }
 
 /// Captures an arbitrary JSON value as raw Data so game plugins can decode their own state payloads.
-struct AnyCodableRaw: Decodable {
+struct AnyCodableRaw: Codable, Equatable {
     let data: Data
+
+    init(data: Data) {
+        self.data = data
+    }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
         let jsonObject = try container.decode(JSONValue.self)
         self.data = try JSONEncoder().encode(jsonObject)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        let jsonObject = try JSONDecoder().decode(JSONValue.self, from: data)
+        var container = encoder.singleValueContainer()
+        try container.encode(jsonObject)
     }
 }
 
@@ -153,10 +164,16 @@ struct RoomState: Codable, Equatable {
     let gameId: String
     let gameMeta: ServerGameMeta
     let maxPlayers: Int
+    let gameConfig: AnyCodableRaw?
     let players: [RoomPlayer]
     let createdAt: Int64
 
     var isPlaying: Bool { status == "playing" }
+
+    var decodedAvalonConfig: AvalonGameConfig? {
+        guard gameId == "avalon", let raw = gameConfig?.data else { return nil }
+        return try? JSONDecoder().decode(AvalonGameConfig.self, from: raw)
+    }
 }
 
 struct ServerErrorPayload: Codable, Equatable {
@@ -184,6 +201,11 @@ struct GameSelectPayload: Codable {
     let gameId: String
 }
 
+struct RoomConfigPayload<Config: Codable>: Codable {
+    let maxPlayers: Int?
+    let gameConfig: Config?
+}
+
 struct GameStartPayload<Config: Codable>: Codable {
     let allowPreviewMode: Bool
     let config: Config?
@@ -200,22 +222,28 @@ struct HealthResponse: Codable {
     let status: String
     let service: String
     let version: String
+    let gitCommit: String?
+    let buildTime: String?
     let activeRooms: Int
     let uptimeSec: Int64
     let games: [ServerGameMeta]
 }
 
-struct CreateRoomRequest: Codable {
+struct CreateRoomRequest<Config: Codable>: Codable {
     let gameId: String
     let hostId: String
     let nickname: String
     let avatarId: String
+    let maxPlayers: Int?
+    let gameConfig: Config?
 }
 
 struct CreateRoomResponse: Codable {
     let roomCode: String
     let gameId: String
     let gameMeta: ServerGameMeta
+    let maxPlayers: Int?
+    let gameConfig: AnyCodableRaw?
 }
 
 struct RoomSummaryResponse: Codable {
