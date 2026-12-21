@@ -8,6 +8,7 @@ struct CreateRoomSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var selectedGameId: String = "avalon"
     @State private var avalonConfig: AvalonGameConfig = .recommended(for: 6)
+    @State private var foolKillerConfig: FoolKillerGameConfig = .recommended(for: 6)
     @State private var isCreating: Bool = false
 
     private let registry = GameRegistry.shared
@@ -20,6 +21,9 @@ struct CreateRoomSheet: View {
         if selectedGameId == "avalon" {
             return avalonConfig.isValid
         }
+        if selectedGameId == "fool_killer" {
+            return foolKillerConfig.isValid
+        }
         return true
     }
 
@@ -29,6 +33,12 @@ struct CreateRoomSheet: View {
                 return msg
             }
             return "立即开房（\(avalonConfig.playerCount) 人局）"
+        }
+        if selectedGameId == "fool_killer" {
+            if let msg = foolKillerConfig.validationMessage {
+                return msg
+            }
+            return "立即开房（\(foolKillerConfig.playerCount) 人局）"
         }
         return "立即开房"
     }
@@ -103,6 +113,8 @@ struct CreateRoomSheet: View {
 
                         if selectedGameId == "avalon" {
                             AvalonConfigEditorView(config: $avalonConfig, minPlayerCount: 5)
+                        } else if selectedGameId == "fool_killer" {
+                            FoolKillerConfigEditorView(config: $foolKillerConfig, minPlayerCount: 4)
                         } else if let plugin = selectedPlugin {
                             VPLuxuryCard(padding: 16) {
                                 plugin.makeLobbyConfigPreview()
@@ -129,6 +141,13 @@ struct CreateRoomSheet: View {
                                     profile: profile,
                                     maxPlayers: avalonConfig.playerCount,
                                     gameConfig: avalonConfig
+                                )
+                            } else if selectedGameId == "fool_killer" {
+                                ok = await session.createAndJoinRoom(
+                                    gameId: selectedGameId,
+                                    profile: profile,
+                                    maxPlayers: foolKillerConfig.playerCount,
+                                    gameConfig: foolKillerConfig
                                 )
                             } else {
                                 ok = await session.createAndJoinRoom(gameId: selectedGameId, profile: profile)

@@ -13,6 +13,7 @@ import (
 
 	"velvetpass/server/internal/engine"
 	"velvetpass/server/internal/engine/avalon"
+	"velvetpass/server/internal/engine/foolkiller"
 	"velvetpass/server/internal/room"
 	"velvetpass/server/internal/transport"
 	"velvetpass/server/internal/version"
@@ -32,6 +33,7 @@ func main() {
 
 	registry := engine.NewRegistry()
 	registry.Register(avalon.NewEngine())
+	registry.Register(foolkiller.NewEngine())
 
 	manager := room.NewManager(registry, 10*time.Minute)
 	srv := transport.NewServer(manager, registry)

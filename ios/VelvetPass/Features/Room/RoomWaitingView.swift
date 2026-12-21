@@ -7,6 +7,7 @@ struct RoomWaitingView: View {
     @State private var showQRSheet = false
     @State private var copiedFeedback = false
     @State private var avalonConfig = AvalonGameConfig.recommended(for: 6)
+    @State private var foolKillerConfig = FoolKillerGameConfig.recommended(for: 6)
 
     private var room: RoomState? { session.roomState }
     private var isHost: Bool { session.isHost(profileId: profile.id) }
@@ -24,6 +25,9 @@ struct RoomWaitingView: View {
         guard let room, isHost, allGuestsReady else { return false }
         if room.gameId == "avalon" {
             return avalonConfig.isValid && room.players.count == avalonConfig.playerCount
+        }
+        if room.gameId == "fool_killer" {
+            return foolKillerConfig.isValid && room.players.count == foolKillerConfig.playerCount
         }
         return room.players.count >= room.gameMeta.minPlayers && room.players.count <= room.maxPlayers
     }
@@ -57,9 +61,24 @@ struct RoomWaitingView: View {
                                         }
                                     }
                                 )
+                            } else if room?.gameId == "fool_killer" {
+                                FoolKillerConfigEditorView(
+                                    config: $foolKillerConfig,
+                                    minPlayerCount: max(4, playerCount),
+                                    onCommit: { updated in
+                                        if updated.isValid {
+                                            session.updateRoomConfig(
+                                                maxPlayers: updated.playerCount,
+                                                gameConfig: updated
+                                            )
+                                        }
+                                    }
+                                )
                             }
                         } else if room?.gameId == "avalon" {
                             guestAvalonConfigCard
+                        } else if room?.gameId == "fool_killer" {
+                            guestFoolKillerConfigCard
                         } else if let plugin = GameRegistry.shared.plugin(for: room?.gameId ?? "avalon") {
                             VPLuxuryCard(padding: 16) {
                                 plugin.makeLobbyConfigPreview()
@@ -407,11 +426,41 @@ struct RoomWaitingView: View {
     // MARK: - Avalon Room Config Sync & Guest Read-Only Card
 
     private func syncConfigFromRoom() {
-        guard let room, room.gameId == "avalon" else { return }
-        if let decoded = room.decodedAvalonConfig {
-            avalonConfig = decoded
-        } else {
-            avalonConfig = AvalonGameConfig.recommended(for: room.maxPlayers)
+        guard let room else { return }
+        if room.gameId == "avalon" {
+            if let decoded = room.decodedAvalonConfig {
+                avalonConfig = decoded
+            } else {
+                avalonConfig = AvalonGameConfig.recommended(for: room.maxPlayers)
+            }
+        } else if room.gameId == "fool_killer" {
+            if let decoded = room.decodedFoolKillerConfig {
+                foolKillerConfig = decoded
+            } else {
+                foolKillerConfig = FoolKillerGameConfig.recommended(for: room.maxPlayers)
+            }
+        }
+    }
+
+    private var guestFoolKillerConfigCard: some View {
+        VPLuxuryCard(padding: 16) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Label("本局笨蛋杀手配置", systemImage: "theatermasks.fill")
+                        .font(VPTypography.headline(14))
+                        .foregroundColor(Color(hex: 0xD46A5A))
+                    Spacer()
+                    Text("\(foolKillerConfig.playerCount) 人局 · \(foolKillerConfig.goodCount) 好人 \(foolKillerConfig.evilCount) 邪恶")
+                        .font(VPTypography.caption(11, weight: .semibold))
+                        .foregroundColor(VPTheme.goldLight)
+                }
+                Text("阵营：1 老板 + \(foolKillerConfig.killerCount) 杀手 + \(foolKillerConfig.goodCount) 好人")
+                    .font(VPTypography.caption(12))
+                    .foregroundColor(VPTheme.textSecondary)
+                Text("建议时长：自由接头 \(foolKillerConfig.mingleSeconds) 秒 · 讨论发言 \(foolKillerConfig.discussSeconds) 秒")
+                    .font(VPTypography.caption(11))
+                    .foregroundColor(VPTheme.textTertiary)
+            }
         }
     }
 
@@ -466,7 +515,11 @@ struct RoomWaitingView: View {
                     systemImage: "play.fill",
                     isDisabled: !canStartGame
                 ) {
-                    session.startGame(config: avalonConfig, allowPreviewMode: false)
+                    if room?.gameId == "fool_killer" {
+                        session.startGame(config: foolKillerConfig, allowPreviewMode: false)
+                    } else {
+                        session.startGame(config: avalonConfig, allowPreviewMode: false)
+                    }
                 }
             } else {
                 let ready = me?.isReady ?? false
@@ -497,6 +550,18 @@ struct RoomWaitingView: View {
                 return "在座人数超出配置的 \(avalonConfig.playerCount) 人局"
             }
             return "开始阿瓦隆（\(avalonConfig.playerCount) 人局）"
+        }
+        if room.gameId == "fool_killer" {
+            if let msg = foolKillerConfig.validationMessage {
+                return msg
+            }
+            if room.players.count < foolKillerConfig.playerCount {
+                return "还差 \(foolKillerConfig.playerCount - room.players.count) 人（可点上方一键补位 AI）"
+            }
+            if room.players.count > foolKillerConfig.playerCount {
+                return "在座人数超出配置的 \(foolKillerConfig.playerCount) 人局"
+            }
+            return "开始笨蛋杀手（\(foolKillerConfig.playerCount) 人局）"
         }
         if room.players.count < room.gameMeta.minPlayers {
             return "至少需要 \(room.gameMeta.minPlayers) 人开局（可点上方一键补位 AI）"

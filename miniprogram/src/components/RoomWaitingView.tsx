@@ -6,15 +6,20 @@ import {
   AVALON_ROLE_OPTIONS,
   AvalonGameConfig,
   ConnectionStatus,
+  FoolKillerGameConfig,
   getAvalonConfigStats,
+  getFoolKillerConfigStats,
   normalizeAvalonConfig,
+  normalizeFoolKillerConfig,
   PlayerProfile,
   recommendedAvalonConfig,
+  recommendedFoolKillerConfig,
   RoomPlayer,
   RoomState
 } from '../core/models'
 import { sessionStore } from '../core/sessionStore'
 import { AvalonConfigEditor } from './AvalonConfigEditor'
+import { FoolKillerConfigEditor } from './FoolKillerConfigEditor'
 import {
   VPAvatarView,
   VPLuxuryCard,
@@ -38,14 +43,20 @@ export function RoomWaitingView({
   const [avalonConfig, setAvalonConfig] = useState<AvalonGameConfig>(() =>
     recommendedAvalonConfig(6)
   )
+  const [foolKillerConfig, setFoolKillerConfig] = useState<FoolKillerGameConfig>(() =>
+    recommendedFoolKillerConfig(6)
+  )
 
   const players = room?.players || []
   const playerCount = players.length
-  const targetPlayerCount = room?.maxPlayers || avalonConfig.playerCount
+  const targetPlayerCount =
+    room?.maxPlayers ||
+    (room?.gameId === 'fool_killer' ? foolKillerConfig.playerCount : avalonConfig.playerCount)
   const botCount = players.filter((p) => p.isBot).length
   const isHost = Boolean(room && room.hostId === profile.id)
   const me = players.find((p) => p.id === profile.id)
   const avalonStats = getAvalonConfigStats(avalonConfig)
+  const foolKillerStats = getFoolKillerConfigStats(foolKillerConfig)
 
   const allGuestsReady =
     Boolean(room) && players.every((p) => p.isHost || p.isReady)
@@ -55,12 +66,21 @@ export function RoomWaitingView({
     allGuestsReady &&
     (room?.gameId === 'avalon'
       ? avalonStats.isValid && playerCount === avalonConfig.playerCount
+      : room?.gameId === 'fool_killer'
+      ? foolKillerStats.isValid && playerCount === foolKillerConfig.playerCount
       : playerCount >= (room?.gameMeta.minPlayers || 5) &&
         playerCount <= (room?.maxPlayers || 10))
 
   useEffect(() => {
     if (room && room.gameId === 'avalon') {
       setAvalonConfig(normalizeAvalonConfig(room.gameConfig, room.maxPlayers))
+    } else if (room && room.gameId === 'fool_killer') {
+      setFoolKillerConfig(
+        normalizeFoolKillerConfig(
+          room.gameConfig as Partial<FoolKillerGameConfig> | undefined,
+          room.maxPlayers
+        )
+      )
     }
   }, [room?.gameId, room?.maxPlayers, room?.gameConfig])
 
@@ -98,6 +118,14 @@ export function RoomWaitingView({
     }
   }
 
+  const handleFoolKillerConfigChange = (next: FoolKillerGameConfig) => {
+    setFoolKillerConfig(next)
+    const nextStats = getFoolKillerConfigStats(next)
+    if (nextStats.isValid) {
+      sessionStore.updateRoomConfig(next.playerCount, next)
+    }
+  }
+
   const startButtonTitle = (() => {
     if (!room) return '开始游戏'
     if (!allGuestsReady) return '等待所有玩家准备...'
@@ -110,6 +138,16 @@ export function RoomWaitingView({
         return `在座人数超出配置的 ${avalonConfig.playerCount} 人局`
       }
       return `开始阿瓦隆（${avalonConfig.playerCount} 人局）`
+    }
+    if (room.gameId === 'fool_killer') {
+      if (foolKillerStats.validationMessage) return foolKillerStats.validationMessage
+      if (playerCount < foolKillerConfig.playerCount) {
+        return `还差 ${foolKillerConfig.playerCount - playerCount} 人（可点上方一键补位 AI）`
+      }
+      if (playerCount > foolKillerConfig.playerCount) {
+        return `在座人数超出配置的 ${foolKillerConfig.playerCount} 人局`
+      }
+      return `开始笨蛋杀手（${foolKillerConfig.playerCount} 人局）`
     }
     if (playerCount < room.gameMeta.minPlayers) {
       return `至少需要 ${room.gameMeta.minPlayers} 人开局（可点上方补位 AI）`
@@ -309,7 +347,33 @@ export function RoomWaitingView({
                 />
               </VPLuxuryCard>
             )}
+            {room?.gameId === 'fool_killer' && (
+              <VPLuxuryCard className='room-section'>
+                <FoolKillerConfigEditor
+                  config={foolKillerConfig}
+                  minPlayerCount={Math.max(4, playerCount)}
+                  onChange={handleFoolKillerConfigChange}
+                />
+              </VPLuxuryCard>
+            )}
           </>
+        ) : room?.gameId === 'fool_killer' ? (
+          <VPLuxuryCard className='room-section'>
+            <View className='card-subhead'>
+              <Text className='card-subhead__title'>🎭 本局笨蛋杀手配置</Text>
+              <Text className='card-subhead__hint'>
+                {foolKillerConfig.playerCount} 人局 · {foolKillerStats.goodCount} 好人{' '}
+                {foolKillerStats.evilCount} 邪恶
+              </Text>
+            </View>
+            <Text className='fk-muted'>
+              阵营：1 老板 + {foolKillerConfig.killerCount} 杀手 + {foolKillerStats.goodCount} 好人
+            </Text>
+            <Text className='fk-muted'>
+              建议时长：自由接头 {foolKillerConfig.mingleSeconds}s · 讨论发言{' '}
+              {foolKillerConfig.discussSeconds}s
+            </Text>
+          </VPLuxuryCard>
         ) : (
           <VPLuxuryCard className='room-section'>
             <View className='card-subhead'>
@@ -355,7 +419,12 @@ export function RoomWaitingView({
             title={startButtonTitle}
             icon='▶'
             disabled={!canStartGame}
-            onClick={() => sessionStore.startGame(avalonConfig, false)}
+            onClick={() =>
+              sessionStore.startGame(
+                room?.gameId === 'fool_killer' ? foolKillerConfig : avalonConfig,
+                false
+              )
+            }
           />
         ) : me?.isReady ? (
           <VPSecondaryButton

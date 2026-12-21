@@ -43,6 +43,7 @@ final class GameRegistry {
 
     init() {
         register(AvalonPlugin())
+        register(FoolKillerPlugin())
     }
 
     func register(_ plugin: GamePlugin) {

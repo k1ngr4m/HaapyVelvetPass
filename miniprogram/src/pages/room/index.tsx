@@ -2,8 +2,10 @@ import { useEffect } from 'react'
 import Taro, { useDidShow, useShareAppMessage, useUnload } from '@tarojs/taro'
 import { View } from '@tarojs/components'
 import { AvalonStageView } from '../../components/AvalonStageView'
+import { FoolKillerStageView } from '../../components/FoolKillerStageView'
 import { RoomWaitingView } from '../../components/RoomWaitingView'
 import { VPToastBanner } from '../../components/VPComponents'
+import { AvalonGameState, FoolKillerGameState } from '../../core/models'
 import { sessionStore, useSession } from '../../core/sessionStore'
 import './index.scss'
 
@@ -91,7 +93,19 @@ export default function RoomPage() {
       />
 
       {isPlaying ? (
-        <AvalonStageView state={game} profile={session.profile} isHost={isHost} />
+        room?.gameId === 'fool_killer' ? (
+          <FoolKillerStageView
+            state={game && game.gameId === 'fool_killer' ? (game as FoolKillerGameState) : null}
+            profile={session.profile}
+            isHost={isHost}
+          />
+        ) : (
+          <AvalonStageView
+            state={game && game.gameId === 'avalon' ? (game as AvalonGameState) : null}
+            profile={session.profile}
+            isHost={isHost}
+          />
+        )
       ) : (
         <RoomWaitingView
           room={room}

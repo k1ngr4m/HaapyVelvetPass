@@ -59,6 +59,21 @@ export const GAME_CATALOG: GameDescriptor[] = [
     highlights: ['语音上帝自动主持', '服务端私有发牌', '支持 5–10 人与湖中仙女']
   },
   {
+    id: 'fool_killer',
+    name: '笨蛋杀手',
+    englishName: 'Fool Killer',
+    tagline: '双盲接头 · 暗号暗杀 · 4–10 人爆笑聚会推理',
+    minPlayers: 4,
+    maxPlayers: 10,
+    recommendedMin: 5,
+    recommendedMax: 8,
+    durationText: '10–20 分钟',
+    glyph: '🎭',
+    accentColor: '#D46A5A',
+    status: 'playable',
+    highlights: ['老板与杀手双盲暗号接头', '误杀老板好人立胜', '防偷窥掩护 + 语音上帝']
+  },
+  {
     id: 'werewolf_preview',
     name: '暗夜狼人杀',
     englishName: 'Nocturne Werewolf',

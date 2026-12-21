@@ -6,14 +6,18 @@ import { AVATAR_OPTIONS, extractRoomCode, GAME_CATALOG } from '../core/games'
 import { VPHaptics } from '../core/haptics'
 import {
   AvalonGameConfig,
+  FoolKillerGameConfig,
   getAvalonConfigStats,
+  getFoolKillerConfigStats,
   isProfileConfigured,
   PlayerProfile,
-  recommendedAvalonConfig
+  recommendedAvalonConfig,
+  recommendedFoolKillerConfig
 } from '../core/models'
 import { sessionStore } from '../core/sessionStore'
 import { formatClientVersion } from '../core/version'
 import { AvalonConfigEditor } from './AvalonConfigEditor'
+import { FoolKillerConfigEditor } from './FoolKillerConfigEditor'
 import { VPAvatarView, VPPrimaryButton, VPSecondaryButton } from './VPComponents'
 
 // MARK: - 1. 玩家名片设置弹窗（对标 ProfileSetupSheet）
@@ -134,12 +138,16 @@ export function CreateRoomModal({
   const [avalonConfig, setAvalonConfig] = useState<AvalonGameConfig>(() =>
     recommendedAvalonConfig(6)
   )
+  const [foolKillerConfig, setFoolKillerConfig] = useState<FoolKillerGameConfig>(() =>
+    recommendedFoolKillerConfig(6)
+  )
   const [creating, setCreating] = useState(false)
 
   useEffect(() => {
     if (visible) {
       setSelectedGameId(initialGameId || 'avalon')
       setAvalonConfig(recommendedAvalonConfig(6))
+      setFoolKillerConfig(recommendedFoolKillerConfig(6))
       setCreating(false)
     }
   }, [visible, initialGameId])
@@ -148,10 +156,18 @@ export function CreateRoomModal({
 
   const playableGames = GAME_CATALOG.filter((g) => g.status === 'playable')
   const avalonStats = getAvalonConfigStats(avalonConfig)
-  const canCreate = selectedGameId !== 'avalon' || avalonStats.isValid
+  const foolKillerStats = getFoolKillerConfigStats(foolKillerConfig)
+  const canCreate =
+    selectedGameId === 'avalon'
+      ? avalonStats.isValid
+      : selectedGameId === 'fool_killer'
+      ? foolKillerStats.isValid
+      : true
   const createTitle =
     selectedGameId === 'avalon'
       ? avalonStats.validationMessage || `立即开房（${avalonConfig.playerCount} 人局）`
+      : selectedGameId === 'fool_killer'
+      ? foolKillerStats.validationMessage || `立即开房（${foolKillerConfig.playerCount} 人局）`
       : '立即开房'
 
   const handleCreate = async () => {
@@ -162,6 +178,11 @@ export function CreateRoomModal({
         ? await sessionStore.createAndJoinRoom(selectedGameId, {
             maxPlayers: avalonConfig.playerCount,
             gameConfig: avalonConfig
+          })
+        : selectedGameId === 'fool_killer'
+        ? await sessionStore.createAndJoinRoom(selectedGameId, {
+            maxPlayers: foolKillerConfig.playerCount,
+            gameConfig: foolKillerConfig
           })
         : await sessionStore.createAndJoinRoom(selectedGameId)
     setCreating(false)
@@ -215,6 +236,16 @@ export function CreateRoomModal({
         {selectedGameId === 'avalon' && (
           <View className='form-field'>
             <AvalonConfigEditor config={avalonConfig} minPlayerCount={5} onChange={setAvalonConfig} />
+          </View>
+        )}
+
+        {selectedGameId === 'fool_killer' && (
+          <View className='form-field'>
+            <FoolKillerConfigEditor
+              config={foolKillerConfig}
+              minPlayerCount={4}
+              onChange={setFoolKillerConfig}
+            />
           </View>
         )}
 

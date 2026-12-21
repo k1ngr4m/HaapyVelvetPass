@@ -9,7 +9,7 @@ import {
 } from './config'
 import { VPHaptics } from './haptics'
 import {
-  AvalonGameState,
+  AnyGameState,
   ConnectionStatus,
   PlayerProfile,
   RoomMessageType,
@@ -27,7 +27,7 @@ export interface SessionSnapshot {
   serverActiveRooms: number
   serverVersion: string | null
   roomState: RoomState | null
-  gameState: AvalonGameState | null
+  gameState: AnyGameState | null
   connectionStatus: ConnectionStatus
   toastError: string | null
   activeRoomCode: string | null
@@ -296,7 +296,7 @@ class RoomSessionStore {
         }
 
         case RoomMessageType.gameState: {
-          const gameState = env.payload as AvalonGameState
+          const gameState = env.payload as AnyGameState
           if (gameState) {
             this.update({ gameState })
           }

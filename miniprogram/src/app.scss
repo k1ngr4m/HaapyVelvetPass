@@ -565,3 +565,528 @@ button::after {
   font-size: 11px;
   color: $gold-light;
 }
+
+/* ==========================================================================
+   Fool Killer (笨蛋杀手) Styles
+   ========================================================================== */
+
+.fk-cfg {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fk-cfg__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fk-cfg__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: $gold-primary;
+}
+
+.fk-cfg__summary {
+  font-size: 12px;
+  font-weight: 600;
+  color: $gold-light;
+}
+
+.fk-cfg__block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fk-cfg__row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fk-cfg__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: $text-secondary;
+}
+
+.fk-cfg__hint {
+  font-size: 11px;
+  color: $text-tertiary;
+}
+
+.fk-cfg__grid-7 {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.fk-cfg__grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.fk-cfg__grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.fk-cfg__grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.fk-chip {
+  height: 36px;
+  border-radius: 10px;
+  background: $bg-elevated;
+  border: 1px solid rgba(212, 175, 106, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fk-chip--active {
+  background: linear-gradient(135deg, $gold-light 0%, $gold-primary 60%, $gold-muted 100%);
+  border-color: transparent;
+
+  .fk-chip__text {
+    color: $bg-canvas;
+    font-weight: 700;
+  }
+}
+
+.fk-chip--disabled {
+  opacity: 0.38;
+}
+
+.fk-chip__text {
+  font-size: 12px;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.fk-loading {
+  min-height: 70vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fk-loading__text {
+  font-size: 14px;
+  color: $text-secondary;
+}
+
+.fk-stage {
+  padding: 12px 16px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fk-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fk-topbar__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fk-pill-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: $bg-elevated;
+  border: 1px solid rgba(212, 175, 106, 0.28);
+}
+
+.fk-pill-btn__text {
+  font-size: 12px;
+  font-weight: 600;
+  color: $gold-light;
+}
+
+.fk-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: $bg-elevated;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: $text-secondary;
+}
+
+.fk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fk-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fk-stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.fk-row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fk-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  color: $gold-primary;
+  margin-bottom: 3px;
+}
+
+.fk-phase-title {
+  display: block;
+  font-size: 17px;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.fk-section-title {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.fk-header-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.fk-alive-badge {
+  font-size: 13px;
+  font-weight: 700;
+  color: $gold-light;
+}
+
+.fk-muted {
+  display: block;
+  font-size: 12px;
+  color: $text-secondary;
+  line-height: 1.5;
+}
+
+.fk-gold-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: $gold-primary;
+}
+
+.fk-gold-code {
+  font-size: 14px;
+  font-weight: 700;
+  color: $gold-primary;
+}
+
+.fk-gold-hint {
+  font-size: 12px;
+  font-weight: 600;
+  color: $gold-light;
+}
+
+.fk-text-evil {
+  color: #D46A5A;
+}
+
+.fk-text-good {
+  color: #5B8FB9;
+}
+
+.fk-voice-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(23, 26, 34, 0.9);
+  border: 1px solid rgba(212, 175, 106, 0.2);
+}
+
+.fk-voice-banner__text {
+  flex: 1;
+  font-size: 12px;
+  color: $text-secondary;
+  line-height: 1.45;
+}
+
+.fk-secret-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.fk-role-title {
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.fk-role-desc {
+  font-size: 13px;
+  color: $text-secondary;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.fk-signal-box {
+  width: 100%;
+  padding: 12px;
+  border-radius: 12px;
+  background: $bg-elevated;
+  border: 1px solid rgba(212, 175, 106, 0.26);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.fk-signal-box__cat {
+  font-size: 11px;
+  font-weight: 600;
+  color: $gold-primary;
+}
+
+.fk-signal-box__title {
+  font-size: 17px;
+  font-weight: 700;
+  color: $gold-light;
+}
+
+.fk-signal-box__hint {
+  font-size: 12px;
+  color: $text-secondary;
+  text-align: center;
+}
+
+.fk-secret-locked {
+  padding: 20px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.fk-secret-locked__icon {
+  font-size: 28px;
+}
+
+.fk-banner-gold {
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(212, 175, 106, 0.14);
+}
+
+.fk-banner-gold__text {
+  font-size: 12px;
+  font-weight: 600;
+  color: $gold-light;
+}
+
+.fk-banner-evil {
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(212, 106, 90, 0.16);
+}
+
+.fk-banner-evil__text {
+  font-size: 12px;
+  font-weight: 700;
+  color: #E28678;
+}
+
+.fk-player-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.fk-player-tile,
+.fk-roster-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: $bg-elevated;
+  border: 1px solid rgba(212, 175, 106, 0.16);
+}
+
+.fk-player-tile--active {
+  background: rgba(212, 175, 106, 0.16);
+  border-color: $gold-primary;
+}
+
+.fk-player-tile--bounty {
+  border-color: #D46A5A;
+}
+
+.fk-roster-tile--dead {
+  opacity: 0.45;
+}
+
+.fk-player-tile__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fk-player-tile__name {
+  font-size: 12px;
+  font-weight: 600;
+  color: $text-primary;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fk-player-tile__bounty {
+  font-size: 10px;
+  font-weight: 700;
+  color: $gold-light;
+}
+
+.fk-player-tile__check {
+  font-size: 14px;
+  font-weight: 700;
+  color: $gold-primary;
+}
+
+.fk-status-alive {
+  font-size: 10px;
+  color: #3D8B6E;
+}
+
+.fk-status-dead {
+  font-size: 10px;
+  color: #D46A5A;
+}
+
+.fk-center-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 8px 0;
+}
+
+.fk-center-box__icon {
+  font-size: 28px;
+  color: #3D8B6E;
+}
+
+.fk-wait-tip {
+  display: block;
+  text-align: center;
+  font-size: 12px;
+  color: $text-tertiary;
+  padding: 8px 0;
+}
+
+.fk-vote-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.fk-vote-row__voter {
+  font-size: 12px;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.fk-vote-row__target {
+  font-size: 12px;
+  font-weight: 600;
+  color: $gold-light;
+}
+
+.fk-gameover-title {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.fk-reveal-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.fk-linked-tag {
+  font-size: 10px;
+  font-weight: 600;
+  color: $gold-primary;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(212, 175, 106, 0.16);
+}
+
+.fk-role-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.fk-role-badge--evil {
+  color: #E28678;
+  background: rgba(212, 106, 90, 0.18);
+}
+
+.fk-role-badge--good {
+  color: #7BB0DC;
+  background: rgba(91, 143, 185, 0.18);
+}
+
+.fk-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+.fk-history-line {
+  font-size: 12px;
+  color: $text-secondary;
+  line-height: 1.5;
+}
