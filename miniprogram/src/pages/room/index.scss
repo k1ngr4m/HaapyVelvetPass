@@ -164,7 +164,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: rgba(18, 20, 26, 0.45);
+  background: var(--vp-empty-seat-bg, rgba(18, 20, 26, 0.45));
   border-style: dashed;
 }
 
@@ -284,9 +284,9 @@
 }
 
 .bot-pill--gold {
-  background: linear-gradient(135deg, $gold-light 0%, $gold-primary 60%, $gold-muted 100%);
+  background: var(--vp-btn-primary-bg, linear-gradient(135deg, #F0D9A8 0%, #D4AF6A 60%, #8C7244 100%));
   border: none;
-  color: $bg-canvas;
+  color: var(--vp-btn-primary-text, #0A0B0E);
 }
 
 .recommend-chip {
@@ -373,7 +373,7 @@
   right: 0;
   bottom: 0;
   padding: 12px $page-padding 22px;
-  background: rgba(10, 11, 14, 0.96);
+  background: var(--vp-bottom-bar-bg, rgba(10, 11, 14, 0.96));
   border-top: 1px solid $gold-hairline;
   z-index: 50;
 }
@@ -701,7 +701,7 @@
 .role-reveal__faction {
   font-size: 11px;
   font-weight: 700;
-  color: $text-primary;
+  color: $on-accent-text;
   padding: 3px 10px;
   border-radius: 999px;
 }
@@ -874,25 +874,25 @@
 }
 
 .vote-card--locked {
-  background: rgba(26, 29, 38, 0.65);
+  background: var(--vp-locked-card-bg, rgba(26, 29, 38, 0.65));
   border-color: transparent;
   color: $text-tertiary;
 }
 
 .vote-card__icon {
   font-size: 22px;
-  color: $text-primary;
+  color: $on-accent-text;
 }
 
 .vote-card__title {
   font-size: 15px;
   font-weight: 600;
-  color: $text-primary;
+  color: $on-accent-text;
 }
 
 .vote-card__sub {
   font-size: 11px;
-  color: rgba(245, 242, 235, 0.78);
+  color: rgba(250, 248, 244, 0.82);
 }
 
 .vote-result-tile {
@@ -956,13 +956,13 @@
 
 .quest-card-item__icon {
   font-size: 22px;
-  color: $text-primary;
+  color: $on-accent-text;
 }
 
 .quest-card-item__label {
   font-size: 12px;
   font-weight: 700;
-  color: $text-primary;
+  color: $on-accent-text;
 }
 
 /* Lady of the Lake */
@@ -1052,7 +1052,7 @@
 .revealed-row__role {
   font-size: 12px;
   font-weight: 700;
-  color: $text-primary;
+  color: $on-accent-text;
   padding: 4px 10px;
   border-radius: 999px;
 }

@@ -1,6 +1,12 @@
 import UIKit
 
 enum VPHaptics {
+    static func selection() {
+        let gen = UISelectionFeedbackGenerator()
+        gen.prepare()
+        gen.selectionChanged()
+    }
+
     static func light() {
         let gen = UIImpactFeedbackGenerator(style: .light)
         gen.prepare()

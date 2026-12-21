@@ -58,7 +58,7 @@ export function VPPrimaryButton({
 export function VPSecondaryButton({
   title,
   icon,
-  tint = '#D4AF6A',
+  tint,
   onClick,
   openType
 }: {
@@ -76,7 +76,7 @@ export function VPSecondaryButton({
   return (
     <Button
       className='vp-btn-secondary'
-      style={{ color: tint, borderColor: `${tint}55` }}
+      style={tint ? { color: tint, borderColor: `${tint}55` } : undefined}
       openType={openType}
       onClick={handleTap}
     >
@@ -89,7 +89,7 @@ export function VPSecondaryButton({
 export function VPStatusPill({
   text,
   dotColor = '#3D8B6E',
-  textColor = '#F5F2EB'
+  textColor
 }: {
   text: string
   dotColor?: string
@@ -98,7 +98,7 @@ export function VPStatusPill({
   return (
     <View className='vp-pill'>
       <View className='vp-pill__dot' style={{ backgroundColor: dotColor }} />
-      <Text className='vp-pill__text' style={{ color: textColor }}>
+      <Text className='vp-pill__text' style={textColor ? { color: textColor } : undefined}>
         {text}
       </Text>
     </View>
@@ -121,8 +121,10 @@ export function VPAvatarView({
       style={{
         width: `${size}px`,
         height: `${size}px`,
-        background: `linear-gradient(135deg, ${opt.tint}40 0%, #1A1D26 100%)`,
-        border: showGoldRing ? '2px solid #D4AF6A' : `1px solid ${opt.tint}66`
+        background: `linear-gradient(135deg, ${opt.tint}40 0%, var(--vp-bg-elevated, #1A1D26) 100%)`,
+        border: showGoldRing
+          ? '2px solid var(--vp-gold-primary, #D4AF6A)'
+          : `1px solid ${opt.tint}66`
       }}
     >
       <Text

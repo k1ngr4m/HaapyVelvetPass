@@ -370,7 +370,7 @@ struct AvalonStageView: View {
                 HStack {
                     Text(state.myRole.isEvil ? "红方 · 莫德雷德阵营" : "蓝方 · 亚瑟忠臣阵营")
                         .font(VPTypography.caption(11, weight: .bold))
-                        .foregroundColor(VPTheme.textPrimary)
+                        .foregroundColor(VPTheme.onAccentText)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
                         .background(Capsule().fill(factionColor))
@@ -672,10 +672,10 @@ struct AvalonStageView: View {
                         VStack(spacing: 6) {
                             Image(systemName: isSuccess ? "shield.fill" : "flame.fill")
                                 .font(.system(size: 24))
-                                .foregroundColor(VPTheme.textPrimary)
+                                .foregroundColor(VPTheme.onAccentText)
                             Text(isSuccess ? "成功" : "失败")
                                 .font(VPTypography.caption(12, weight: .bold))
-                                .foregroundColor(VPTheme.textPrimary)
+                                .foregroundColor(VPTheme.onAccentText)
                         }
                         .frame(width: 66, height: 92)
                         .background(
@@ -892,7 +892,7 @@ struct AvalonStageView: View {
                                     Spacer()
                                     Text(item.role.name)
                                         .font(VPTypography.caption(12, weight: .bold))
-                                        .foregroundColor(VPTheme.textPrimary)
+                                        .foregroundColor(VPTheme.onAccentText)
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 5)
                                         .background(
@@ -973,13 +973,13 @@ struct AvalonStageView: View {
             VStack(spacing: 6) {
                 Image(systemName: icon)
                     .font(.system(size: 24))
-                    .foregroundColor(VPTheme.textPrimary)
+                    .foregroundColor(VPTheme.onAccentText)
                 Text(title)
                     .font(VPTypography.headline(15))
-                    .foregroundColor(VPTheme.textPrimary)
+                    .foregroundColor(VPTheme.onAccentText)
                 Text(subtitle)
                     .font(VPTypography.caption(10))
-                    .foregroundColor(VPTheme.textPrimary.opacity(0.75))
+                    .foregroundColor(VPTheme.onAccentText.opacity(0.82))
             }
             .frame(maxWidth: .infinity)
             .frame(height: 92)

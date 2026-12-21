@@ -7,6 +7,7 @@ import { RoomWaitingView } from '../../components/RoomWaitingView'
 import { VPToastBanner } from '../../components/VPComponents'
 import { AvalonGameState, FoolKillerGameState } from '../../core/models'
 import { sessionStore, useSession } from '../../core/sessionStore'
+import { applyNativeThemeChrome, themeClassName } from '../../core/theme'
 import './index.scss'
 
 export default function RoomPage() {
@@ -36,8 +37,9 @@ export default function RoomPage() {
     }
   }, [])
 
-  // 切回前台时自动重连
+  // 切回前台时自动重连并同步主题导航栏
   useDidShow(() => {
+    applyNativeThemeChrome(sessionStore.getSnapshot().themeMode)
     sessionStore.reconnectIfNeeded()
   })
 
@@ -86,7 +88,7 @@ export default function RoomPage() {
   })()
 
   return (
-    <View className={`vp-page ${pageAccentClass}`}>
+    <View className={`vp-page ${themeClassName(session.themeMode)} ${pageAccentClass}`}>
       <VPToastBanner
         message={session.toastError}
         onClose={() => sessionStore.clearToastError()}

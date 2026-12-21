@@ -1,5 +1,91 @@
 @import './styles/theme.scss';
 
+/* Theme CSS Variables (Dark Default: 暗夜黑金) */
+:root,
+page,
+.vp-page {
+  --vp-bg-canvas: #0A0B0E;
+  --vp-bg-surface: #12141A;
+  --vp-bg-elevated: #1A1D26;
+  --vp-bg-subtle: #222633;
+
+  --vp-gold-primary: #D4AF6A;
+  --vp-gold-light: #F0D9A8;
+  --vp-gold-muted: #8C7244;
+  --vp-gold-hairline: rgba(212, 175, 106, 0.24);
+
+  --vp-text-primary: #F5F2EB;
+  --vp-text-secondary: #9B968B;
+  --vp-text-tertiary: #5F5B54;
+  --vp-on-accent-text: #FAF8F4;
+
+  --vp-accent-good: #4E7FA8;
+  --vp-accent-evil: #A8424B;
+  --vp-accent-emerald: #3D8B6E;
+
+  --vp-card-bg: linear-gradient(145deg, #171A22 0%, #101218 100%);
+  --vp-card-border: rgba(212, 175, 106, 0.18);
+  --vp-card-highlight-border: rgba(240, 217, 168, 0.48);
+  --vp-card-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+
+  --vp-btn-primary-bg: linear-gradient(135deg, #F0D9A8 0%, #D4AF6A 55%, #8C7244 100%);
+  --vp-btn-primary-border: rgba(240, 217, 168, 0.45);
+  --vp-btn-primary-text: #0A0B0E;
+  --vp-btn-secondary-bg: rgba(26, 29, 38, 0.92);
+  --vp-btn-secondary-border: rgba(212, 175, 106, 0.32);
+
+  --vp-modal-mask: rgba(5, 6, 9, 0.78);
+  --vp-modal-sheet-bg: linear-gradient(180deg, #151822 0%, #0A0B0E 100%);
+  --vp-bottom-bar-bg: rgba(10, 11, 14, 0.96);
+  --vp-tabbar-bg: rgba(14, 16, 22, 0.95);
+  --vp-empty-seat-bg: rgba(18, 20, 26, 0.45);
+  --vp-locked-card-bg: rgba(26, 29, 38, 0.65);
+  --vp-fk-voice-bg: rgba(23, 26, 34, 0.9);
+  --vp-row-divider: rgba(255, 255, 255, 0.05);
+}
+
+/* Light Luxury Theme (暖玉鎏金) */
+.vp-page.vp-theme-light {
+  --vp-bg-canvas: #F6F3EC;
+  --vp-bg-surface: #FFFFFF;
+  --vp-bg-elevated: #EFEAE0;
+  --vp-bg-subtle: #E3DCD0;
+
+  --vp-gold-primary: #A97E34;
+  --vp-gold-light: #8F6824;
+  --vp-gold-muted: #75551C;
+  --vp-gold-hairline: rgba(169, 126, 52, 0.24);
+
+  --vp-text-primary: #1C1A17;
+  --vp-text-secondary: #666056;
+  --vp-text-tertiary: #9A9388;
+  --vp-on-accent-text: #FAF8F4;
+
+  --vp-accent-good: #346690;
+  --vp-accent-evil: #B83B46;
+  --vp-accent-emerald: #2B7A5E;
+
+  --vp-card-bg: linear-gradient(145deg, #FFFFFF 0%, #FBF8F2 100%);
+  --vp-card-border: rgba(169, 126, 52, 0.22);
+  --vp-card-highlight-border: rgba(169, 126, 52, 0.56);
+  --vp-card-shadow: 0 8px 22px rgba(45, 35, 20, 0.08);
+
+  --vp-btn-primary-bg: linear-gradient(135deg, #C79C4A 0%, #A97E34 55%, #876120 100%);
+  --vp-btn-primary-border: rgba(169, 126, 52, 0.45);
+  --vp-btn-primary-text: #FAF8F4;
+  --vp-btn-secondary-bg: rgba(255, 255, 255, 0.92);
+  --vp-btn-secondary-border: rgba(169, 126, 52, 0.34);
+
+  --vp-modal-mask: rgba(28, 26, 23, 0.46);
+  --vp-modal-sheet-bg: linear-gradient(180deg, #FFFFFF 0%, #F6F3EC 100%);
+  --vp-bottom-bar-bg: rgba(246, 243, 236, 0.96);
+  --vp-tabbar-bg: rgba(255, 253, 249, 0.96);
+  --vp-empty-seat-bg: rgba(239, 234, 224, 0.55);
+  --vp-locked-card-bg: rgba(227, 220, 208, 0.72);
+  --vp-fk-voice-bg: rgba(255, 255, 255, 0.92);
+  --vp-row-divider: rgba(28, 26, 23, 0.07);
+}
+
 page {
   background-color: $bg-canvas;
   color: $text-primary;
@@ -53,15 +139,15 @@ button::after {
 
 /* Luxury Card */
 .vp-card {
-  background: linear-gradient(145deg, #171A22 0%, #101218 100%);
+  background: var(--vp-card-bg, linear-gradient(145deg, #171A22 0%, #101218 100%));
   border-radius: $card-radius;
-  border: 1px solid rgba(212, 175, 106, 0.18);
+  border: 1px solid var(--vp-card-border, rgba(212, 175, 106, 0.18));
   padding: 18px;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+  box-shadow: var(--vp-card-shadow, 0 10px 24px rgba(0, 0, 0, 0.42));
 }
 
 .vp-card--highlight {
-  border: 1px solid rgba(240, 217, 168, 0.48);
+  border: 1px solid var(--vp-card-highlight-border, rgba(240, 217, 168, 0.48));
 }
 
 /* Primary & Secondary Buttons */
@@ -69,9 +155,9 @@ button::after {
   width: 100%;
   height: 48px;
   border-radius: $control-radius;
-  background: linear-gradient(135deg, $gold-light 0%, $gold-primary 55%, $gold-muted 100%);
-  border: 1px solid rgba(240, 217, 168, 0.45);
-  color: $bg-canvas;
+  background: var(--vp-btn-primary-bg, linear-gradient(135deg, #F0D9A8 0%, #D4AF6A 55%, #8C7244 100%));
+  border: 1px solid var(--vp-btn-primary-border, rgba(240, 217, 168, 0.45));
+  color: var(--vp-btn-primary-text, #0A0B0E);
   font-size: 15px;
   font-weight: 600;
   display: flex;
@@ -91,8 +177,8 @@ button::after {
   width: 100%;
   height: 46px;
   border-radius: $control-radius;
-  background: rgba(26, 29, 38, 0.92);
-  border: 1px solid rgba(212, 175, 106, 0.32);
+  background: var(--vp-btn-secondary-bg, rgba(26, 29, 38, 0.92));
+  border: 1px solid var(--vp-btn-secondary-border, rgba(212, 175, 106, 0.32));
   color: $gold-primary;
   font-size: 14px;
   font-weight: 500;
@@ -141,7 +227,7 @@ button::after {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(5, 6, 9, 0.78);
+  background: var(--vp-modal-mask, rgba(5, 6, 9, 0.78));
   z-index: 999;
   display: flex;
   flex-direction: column;
@@ -149,7 +235,7 @@ button::after {
 }
 
 .vp-modal-sheet {
-  background: linear-gradient(180deg, #151822 0%, #0A0B0E 100%);
+  background: var(--vp-modal-sheet-bg, linear-gradient(180deg, #151822 0%, #0A0B0E 100%));
   border-top-left-radius: 24px;
   border-top-right-radius: 24px;
   border-top: 1px solid rgba(212, 175, 106, 0.32);
@@ -219,13 +305,13 @@ button::after {
   border-radius: 14px;
   background: rgba(168, 66, 75, 0.94);
   border: 1px solid rgba(240, 217, 168, 0.35);
-  color: $text-primary;
+  color: $on-accent-text;
   font-size: 13px;
   font-weight: 500;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--vp-card-shadow, 0 10px 24px rgba(0, 0, 0, 0.45));
 }
 
 /* Avalon Room Config Editor (shared by CreateRoomModal & RoomWaitingView) */
@@ -300,9 +386,9 @@ button::after {
 }
 
 .avalon-cfg__count-pill--active {
-  background: linear-gradient(135deg, $gold-light 0%, $gold-primary 55%, $gold-muted 100%);
+  background: var(--vp-btn-primary-bg, linear-gradient(135deg, #F0D9A8 0%, #D4AF6A 55%, #8C7244 100%));
   border-color: transparent;
-  color: $bg-canvas;
+  color: var(--vp-btn-primary-text, #0A0B0E);
   font-weight: 700;
 }
 
@@ -480,9 +566,9 @@ button::after {
 }
 
 .avalon-cfg-step-btn--plus {
-  background: linear-gradient(135deg, $gold-light 0%, $gold-primary 55%, $gold-muted 100%);
+  background: var(--vp-btn-primary-bg, linear-gradient(135deg, #F0D9A8 0%, #D4AF6A 55%, #8C7244 100%));
   border-color: transparent;
-  color: $bg-canvas;
+  color: var(--vp-btn-primary-text, #0A0B0E);
 }
 
 .avalon-cfg-step-btn--disabled {
@@ -652,11 +738,11 @@ button::after {
 }
 
 .fk-chip--active {
-  background: linear-gradient(135deg, $gold-light 0%, $gold-primary 60%, $gold-muted 100%);
+  background: var(--vp-btn-primary-bg, linear-gradient(135deg, #F0D9A8 0%, #D4AF6A 60%, #8C7244 100%));
   border-color: transparent;
 
   .fk-chip__text {
-    color: $bg-canvas;
+    color: var(--vp-btn-primary-text, #0A0B0E);
     font-weight: 700;
   }
 }
@@ -829,7 +915,7 @@ button::after {
   gap: 10px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: rgba(23, 26, 34, 0.9);
+  background: var(--vp-fk-voice-bg, rgba(23, 26, 34, 0.9));
   border: 1px solid rgba(212, 175, 106, 0.2);
 }
 
@@ -1023,7 +1109,7 @@ button::after {
   align-items: center;
   justify-content: space-between;
   padding: 6px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--vp-row-divider, rgba(255, 255, 255, 0.05));
 }
 
 .fk-vote-row__voter {
@@ -1048,7 +1134,7 @@ button::after {
   align-items: center;
   gap: 10px;
   padding: 6px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--vp-row-divider, rgba(255, 255, 255, 0.05));
 }
 
 .fk-linked-tag {

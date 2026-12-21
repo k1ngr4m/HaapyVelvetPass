@@ -63,7 +63,7 @@ export function AvalonStageView({
   const questCircleColor = (q: AvalonQuestOutcome) => {
     if (q.status === 'success') return '#4E7FA8'
     if (q.status === 'fail') return '#A8424B'
-    return '#1A1D26'
+    return 'var(--vp-bg-elevated, #1A1D26)'
   }
 
   // MARK: - Role Reveal Card (Anti-peek Hold or Sheet)
@@ -76,7 +76,7 @@ export function AvalonStageView({
       <View
         className='role-reveal-card'
         style={{
-          backgroundColor: revealed ? `${factionColor}24` : '#1A1D26',
+          backgroundColor: revealed ? `${factionColor}24` : 'var(--vp-bg-elevated, #1A1D26)',
           borderColor: revealed ? `${factionColor}B3` : 'rgba(212, 175, 106, 0.28)'
         }}
       >

@@ -18,11 +18,13 @@ import {
   ServerErrorPayload
 } from './models'
 import { loadPlayerProfile, savePlayerProfile } from './profile'
+import { applyNativeThemeChrome, loadThemeMode, saveThemeMode, ThemeMode } from './theme'
 import { RoomWebSocketClient, WSEvent } from './ws'
 
 export interface SessionSnapshot {
   profile: PlayerProfile
   serverConfig: ServerConfig
+  themeMode: ThemeMode
   serverOnline: boolean | null
   serverActiveRooms: number
   serverVersion: string | null
@@ -44,6 +46,7 @@ class RoomSessionStore {
     this.snapshot = {
       profile: loadPlayerProfile(),
       serverConfig: loadServerConfig(),
+      themeMode: loadThemeMode(),
       serverOnline: null,
       serverActiveRooms: 0,
       serverVersion: null,
@@ -92,6 +95,13 @@ class RoomSessionStore {
 
   public resetServerConfig(): void {
     this.updateServerConfig({ ...DEFAULT_SERVER_CONFIG })
+  }
+
+  public setThemeMode(mode: ThemeMode): void {
+    if (this.snapshot.themeMode === mode) return
+    saveThemeMode(mode)
+    applyNativeThemeChrome(mode)
+    this.update({ themeMode: mode })
   }
 
   public clearToastError(): void {

@@ -60,7 +60,7 @@ struct VPLuxuryCard<Content: View>: View {
                         lineWidth: highlightBorder ? 1.1 : 0.75
                     )
             )
-            .shadow(color: Color.black.opacity(0.38), radius: 18, x: 0, y: 10)
+            .shadow(color: VPTheme.cardShadow, radius: 18, x: 0, y: 10)
     }
 }
 

@@ -1,22 +1,24 @@
-// Dark Luxury ("暗夜黑金") design tokens — 对标 iOS VPTheme.swift
+// Dual-mode Luxury ("暗夜黑金" Dark & "暖玉鎏金" Light) design tokens — 对标 iOS VPTheme.swift
+// Mapped to CSS custom properties so switching .vp-theme-light / .vp-theme-dark updates all screens instantly.
 
-$bg-canvas: #0A0B0E;
-$bg-surface: #12141A;
-$bg-elevated: #1A1D26;
-$bg-subtle: #222633;
+$bg-canvas: var(--vp-bg-canvas, #0A0B0E);
+$bg-surface: var(--vp-bg-surface, #12141A);
+$bg-elevated: var(--vp-bg-elevated, #1A1D26);
+$bg-subtle: var(--vp-bg-subtle, #222633);
 
-$gold-primary: #D4AF6A;
-$gold-light: #F0D9A8;
-$gold-muted: #8C7244;
-$gold-hairline: rgba(212, 175, 106, 0.24);
+$gold-primary: var(--vp-gold-primary, #D4AF6A);
+$gold-light: var(--vp-gold-light, #F0D9A8);
+$gold-muted: var(--vp-gold-muted, #8C7244);
+$gold-hairline: var(--vp-gold-hairline, rgba(212, 175, 106, 0.24));
 
-$text-primary: #F5F2EB;
-$text-secondary: #9B968B;
-$text-tertiary: #5F5B54;
+$text-primary: var(--vp-text-primary, #F5F2EB);
+$text-secondary: var(--vp-text-secondary, #9B968B);
+$text-tertiary: var(--vp-text-tertiary, #5F5B54);
+$on-accent-text: var(--vp-on-accent-text, #FAF8F4);
 
-$accent-good: #4E7FA8;
-$accent-evil: #A8424B;
-$accent-emerald: #3D8B6E;
+$accent-good: var(--vp-accent-good, #4E7FA8);
+$accent-evil: var(--vp-accent-evil, #A8424B);
+$accent-emerald: var(--vp-accent-emerald, #3D8B6E);
 
 $card-radius: 20px;
 $control-radius: 14px;
