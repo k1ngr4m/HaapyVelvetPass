@@ -39,17 +39,8 @@
 
 .hero-card__top {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 18px;
-}
-
-.hero-card__eyebrow {
-  display: block;
-  font-size: 12px;
-  font-weight: 600;
-  color: $gold-primary;
-  margin-bottom: 6px;
+  align-items: center;
+  margin-bottom: 16px;
 }
 
 .hero-card__title {
@@ -57,18 +48,6 @@
   font-size: 21px;
   font-weight: 700;
   color: $text-primary;
-  margin-bottom: 6px;
-}
-
-.hero-card__subtitle {
-  display: block;
-  font-size: 13px;
-  color: $text-secondary;
-}
-
-.hero-card__spark {
-  font-size: 22px;
-  color: $gold-primary;
 }
 
 .hero-actions {
@@ -168,14 +147,6 @@
   font-size: 16px;
   color: $gold-primary;
   padding-top: 2px;
-}
-
-.game-card__tagline {
-  display: block;
-  font-size: 13px;
-  color: $text-secondary;
-  line-height: 1.5;
-  margin-bottom: 12px;
 }
 
 .game-card__chips {

@@ -6,10 +6,17 @@ struct CreateRoomSheet: View {
     let initialGameId: String
 
     @Environment(\.dismiss) private var dismiss
-    @State private var selectedGameId: String = "avalon"
+    @State private var selectedGameId: String
     @State private var avalonConfig: AvalonGameConfig = .recommended(for: 6)
     @State private var foolKillerConfig: FoolKillerGameConfig = .recommended(for: 6)
     @State private var isCreating: Bool = false
+
+    init(session: RoomSessionStore, profile: PlayerProfile, initialGameId: String) {
+        self.session = session
+        self.profile = profile
+        self.initialGameId = initialGameId
+        _selectedGameId = State(initialValue: initialGameId)
+    }
 
     private let registry = GameRegistry.shared
 
@@ -114,7 +121,7 @@ struct CreateRoomSheet: View {
                         if selectedGameId == "avalon" {
                             AvalonConfigEditorView(config: $avalonConfig, minPlayerCount: 5)
                         } else if selectedGameId == "fool_killer" {
-                            FoolKillerConfigEditorView(config: $foolKillerConfig, minPlayerCount: 4)
+                            FoolKillerConfigEditorView(config: $foolKillerConfig, minPlayerCount: 5)
                         } else if let plugin = selectedPlugin {
                             VPLuxuryCard(padding: 16) {
                                 plugin.makeLobbyConfigPreview()

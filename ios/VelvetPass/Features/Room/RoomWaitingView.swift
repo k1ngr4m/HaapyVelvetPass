@@ -64,7 +64,7 @@ struct RoomWaitingView: View {
                             } else if room?.gameId == "fool_killer" {
                                 FoolKillerConfigEditorView(
                                     config: $foolKillerConfig,
-                                    minPlayerCount: max(4, playerCount),
+                                    minPlayerCount: max(5, playerCount),
                                     onCommit: { updated in
                                         if updated.isValid {
                                             session.updateRoomConfig(
@@ -454,10 +454,10 @@ struct RoomWaitingView: View {
                         .font(VPTypography.caption(11, weight: .semibold))
                         .foregroundColor(VPTheme.goldLight)
                 }
-                Text("阵营：1 老板 + \(foolKillerConfig.killerCount) 杀手 + \(foolKillerConfig.goodCount) 好人")
+                Text("阵营：1 老板 + 1 杀手 + \(foolKillerConfig.goodCount) 好人")
                     .font(VPTypography.caption(12))
                     .foregroundColor(VPTheme.textSecondary)
-                Text("建议时长：自由接头 \(foolKillerConfig.mingleSeconds) 秒 · 讨论发言 \(foolKillerConfig.discussSeconds) 秒")
+                Text("规则：共 \(foolKillerConfig.totalBullets) 发子弹 · 杀对 \(foolKillerConfig.targetKills) 次进入最终投票")
                     .font(VPTypography.caption(11))
                     .foregroundColor(VPTheme.textTertiary)
             }

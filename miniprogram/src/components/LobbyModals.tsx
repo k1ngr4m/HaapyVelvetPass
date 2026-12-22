@@ -243,7 +243,7 @@ export function CreateRoomModal({
           <View className='form-field'>
             <FoolKillerConfigEditor
               config={foolKillerConfig}
-              minPlayerCount={4}
+              minPlayerCount={5}
               onChange={setFoolKillerConfig}
             />
           </View>

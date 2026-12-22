@@ -154,14 +154,7 @@ export default function LobbyPage() {
           {/* Hero Create / Join Card */}
           <VPLuxuryCard highlightBorder className='hero-card'>
             <View className='hero-card__top'>
-              <View>
-                <Text className='hero-card__eyebrow'>好友聚会 · 无需真人上帝</Text>
-                <Text className='hero-card__title'>开一局暗夜桌游</Text>
-                <Text className='hero-card__subtitle'>
-                  每人持自己手机进房，线上线下同桌畅玩
-                </Text>
-              </View>
-              <Text className='hero-card__spark'>✦</Text>
+              <Text className='hero-card__title'>开一局暗夜桌游</Text>
             </View>
 
             <View className='hero-actions'>
@@ -199,7 +192,7 @@ export default function LobbyPage() {
                 className={`game-card-wrap ${playable ? '' : 'game-card-wrap--disabled'}`}
                 onClick={() => handleSelectGame(game)}
               >
-                <VPLuxuryCard highlightBorder={game.id === 'avalon'}>
+                <VPLuxuryCard>
                   <View className='game-card__top'>
                     <View
                       className='game-card__icon'
@@ -229,8 +222,6 @@ export default function LobbyPage() {
 
                     {playable && <Text className='game-card__arrow'>›</Text>}
                   </View>
-
-                  <Text className='game-card__tagline'>{game.tagline}</Text>
 
                   <View className='game-card__chips'>
                     <View className='meta-chip'>

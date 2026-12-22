@@ -1,15 +1,19 @@
 import SwiftUI
 
+private struct CreateRoomTarget: Identifiable {
+    let id = UUID()
+    let gameId: String
+}
+
 struct LobbyView: View {
     @ObservedObject var profileStore: PlayerProfileStore
     @ObservedObject var session: RoomSessionStore
     @ObservedObject var config: AppConfig
 
     @State private var showProfileSheet = false
-    @State private var showCreateRoomSheet = false
+    @State private var createRoomTarget: CreateRoomTarget?
     @State private var showJoinRoomSheet = false
     @State private var showServerSettings = false
-    @State private var preselectedGameId: String = "avalon"
 
     private let registry = GameRegistry.shared
 
@@ -35,11 +39,11 @@ struct LobbyView: View {
         .sheet(isPresented: $showProfileSheet) {
             ProfileSetupSheet(profileStore: profileStore, isDismissable: true)
         }
-        .sheet(isPresented: $showCreateRoomSheet) {
+        .sheet(item: $createRoomTarget) { target in
             CreateRoomSheet(
                 session: session,
                 profile: profileStore.profile,
-                initialGameId: preselectedGameId
+                initialGameId: target.gameId
             )
         }
         .sheet(isPresented: $showJoinRoomSheet) {
@@ -102,29 +106,14 @@ struct LobbyView: View {
 
     private var heroActionSection: some View {
         VPLuxuryCard(padding: 20, highlightBorder: true) {
-            VStack(alignment: .leading, spacing: 18) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("好友聚会 · 无需真人上帝")
-                            .font(VPTypography.caption(12, weight: .semibold))
-                            .foregroundColor(VPTheme.goldPrimary)
-                        Text("开一局暗夜桌游")
-                            .font(VPTypography.title(22))
-                            .foregroundColor(VPTheme.textPrimary)
-                        Text("每人持自己手机进房，线上线下同桌畅玩")
-                            .font(VPTypography.body(13))
-                            .foregroundColor(VPTheme.textSecondary)
-                    }
-                    Spacer()
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 22))
-                        .foregroundStyle(VPTheme.goldGradient)
-                }
+            VStack(alignment: .leading, spacing: 16) {
+                Text("开一局暗夜桌游")
+                    .font(VPTypography.title(22))
+                    .foregroundColor(VPTheme.textPrimary)
 
                 HStack(spacing: 12) {
                     VPPrimaryButton(title: "创建房间", systemImage: "plus.circle.fill") {
-                        preselectedGameId = "avalon"
-                        showCreateRoomSheet = true
+                        createRoomTarget = CreateRoomTarget(gameId: "avalon")
                     }
 
                     VPSecondaryButton(title: "加入房间", systemImage: "qrcode.viewfinder") {
@@ -165,10 +154,9 @@ struct LobbyView: View {
                 return
             }
             VPHaptics.medium()
-            preselectedGameId = game.id
-            showCreateRoomSheet = true
+            createRoomTarget = CreateRoomTarget(gameId: game.id)
         } label: {
-            VPLuxuryCard(padding: 18, highlightBorder: game.id == "avalon") {
+            VPLuxuryCard(padding: 18, highlightBorder: false) {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .top, spacing: 14) {
                         ZStack {
@@ -216,11 +204,6 @@ struct LobbyView: View {
                                 .padding(.top, 4)
                         }
                     }
-
-                    Text(game.tagline)
-                        .font(VPTypography.body(14))
-                        .foregroundColor(VPTheme.textSecondary)
-                        .multilineTextAlignment(.leading)
 
                     HStack(spacing: 12) {
                         metaBadge(icon: "person.2.fill", text: "\(game.playerRangeText) · \(game.recommendedRangeText)")

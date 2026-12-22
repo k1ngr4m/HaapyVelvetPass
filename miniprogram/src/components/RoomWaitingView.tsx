@@ -351,7 +351,7 @@ export function RoomWaitingView({
               <VPLuxuryCard className='room-section'>
                 <FoolKillerConfigEditor
                   config={foolKillerConfig}
-                  minPlayerCount={Math.max(4, playerCount)}
+                  minPlayerCount={Math.max(5, playerCount)}
                   onChange={handleFoolKillerConfigChange}
                 />
               </VPLuxuryCard>
@@ -367,11 +367,11 @@ export function RoomWaitingView({
               </Text>
             </View>
             <Text className='fk-muted'>
-              阵营：1 老板 + {foolKillerConfig.killerCount} 杀手 + {foolKillerStats.goodCount} 好人
+              阵营：1 老板 + 1 杀手 + {foolKillerStats.goodCount} 好人
             </Text>
             <Text className='fk-muted'>
-              建议时长：自由接头 {foolKillerConfig.mingleSeconds}s · 讨论发言{' '}
-              {foolKillerConfig.discussSeconds}s
+              规则：共 {foolKillerConfig.totalBullets} 发子弹 · 杀对 {foolKillerConfig.targetKills}{' '}
+              次进入最终投票
             </Text>
           </VPLuxuryCard>
         ) : (

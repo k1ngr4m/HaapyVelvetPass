@@ -5,13 +5,11 @@ import {
   getFoolKillerConfigStats
 } from '../core/models'
 
-const PLAYER_COUNTS = [4, 5, 6, 7, 8, 9, 10]
-const MINGLE_OPTIONS = [30, 60, 90, 120]
-const DISCUSS_OPTIONS = [60, 120, 180]
+const PLAYER_COUNTS = [5, 6, 7, 8, 9, 10]
 
 export function FoolKillerConfigEditor({
   config,
-  minPlayerCount = 4,
+  minPlayerCount = 5,
   onChange
 }: {
   config: FoolKillerGameConfig
@@ -24,16 +22,11 @@ export function FoolKillerConfigEditor({
     if (count < minPlayerCount) return
     VPHaptics.light()
     onChange({
-      ...config,
       playerCount: count,
-      killerCount: count < 8 && config.killerCount > 1 ? 1 : config.killerCount
+      killerCount: 1,
+      totalBullets: 4,
+      targetKills: 3
     })
-  }
-
-  const handleKillerCount = (killerCount: number) => {
-    if (killerCount === 2 && !stats.allowsTwoKillers) return
-    VPHaptics.light()
-    onChange({ ...config, killerCount })
   }
 
   return (
@@ -46,8 +39,8 @@ export function FoolKillerConfigEditor({
       </View>
 
       <View className='fk-cfg__block'>
-        <Text className='fk-cfg__label'>游戏人数（4–10 人）</Text>
-        <View className='fk-cfg__grid-7'>
+        <Text className='fk-cfg__label'>游戏人数（5–10 人）</Text>
+        <View className='fk-cfg__grid-6'>
           {PLAYER_COUNTS.map((count) => {
             const disabled = count < minPlayerCount
             const active = config.playerCount === count
@@ -67,63 +60,17 @@ export function FoolKillerConfigEditor({
       </View>
 
       <View className='fk-cfg__block'>
-        <View className='fk-cfg__row-between'>
-          <Text className='fk-cfg__label'>杀手人数（固定 1 老板）</Text>
-          {!stats.allowsTwoKillers && (
-            <Text className='fk-cfg__hint'>8 人起可开启双杀手</Text>
-          )}
-        </View>
-        <View className='fk-cfg__grid-2'>
-          <View
-            className={`fk-chip ${config.killerCount === 1 ? 'fk-chip--active' : ''}`}
-            onClick={() => handleKillerCount(1)}
-          >
-            <Text className='fk-chip__text'>1 老板 + 1 杀手</Text>
-          </View>
-          <View
-            className={`fk-chip ${config.killerCount === 2 ? 'fk-chip--active' : ''} ${
-              !stats.allowsTwoKillers ? 'fk-chip--disabled' : ''
-            }`}
-            onClick={() => handleKillerCount(2)}
-          >
-            <Text className='fk-chip__text'>1 老板 + 2 杀手</Text>
-          </View>
-        </View>
-      </View>
-
-      <View className='fk-cfg__block'>
-        <Text className='fk-cfg__label'>自由接头建议时长</Text>
-        <View className='fk-cfg__grid-4'>
-          {MINGLE_OPTIONS.map((sec) => (
-            <View
-              key={sec}
-              className={`fk-chip ${config.mingleSeconds === sec ? 'fk-chip--active' : ''}`}
-              onClick={() => {
-                VPHaptics.light()
-                onChange({ ...config, mingleSeconds: sec })
-              }}
-            >
-              <Text className='fk-chip__text'>{sec}s</Text>
-            </View>
-          ))}
-        </View>
-      </View>
-
-      <View className='fk-cfg__block'>
-        <Text className='fk-cfg__label'>自由讨论建议时长</Text>
+        <Text className='fk-cfg__label'>固定编排与规则</Text>
         <View className='fk-cfg__grid-3'>
-          {DISCUSS_OPTIONS.map((sec) => (
-            <View
-              key={sec}
-              className={`fk-chip ${config.discussSeconds === sec ? 'fk-chip--active' : ''}`}
-              onClick={() => {
-                VPHaptics.light()
-                onChange({ ...config, discussSeconds: sec })
-              }}
-            >
-              <Text className='fk-chip__text'>{sec}s</Text>
-            </View>
-          ))}
+          <View className='fk-chip fk-chip--active'>
+            <Text className='fk-chip__text'>1老板 1杀手</Text>
+          </View>
+          <View className='fk-chip'>
+            <Text className='fk-chip__text'>共 4 发子弹</Text>
+          </View>
+          <View className='fk-chip'>
+            <Text className='fk-chip__text'>杀对 3 次投票</Text>
+          </View>
         </View>
       </View>
     </View>

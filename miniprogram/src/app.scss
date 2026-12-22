@@ -709,6 +709,12 @@ button::after {
   gap: 6px;
 }
 
+.fk-cfg__grid-6 {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
 .fk-cfg__grid-4 {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

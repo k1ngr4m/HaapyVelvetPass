@@ -411,17 +411,17 @@ export interface AvalonGameState {
 export interface FoolKillerGameConfig {
   playerCount: number
   killerCount: number
-  mingleSeconds: number
-  discussSeconds: number
+  totalBullets: number
+  targetKills: number
 }
 
 export function recommendedFoolKillerConfig(rawPlayerCount = 6): FoolKillerGameConfig {
-  const playerCount = Math.min(Math.max(rawPlayerCount, 4), 10)
+  const playerCount = Math.min(Math.max(rawPlayerCount, 5), 10)
   return {
     playerCount,
     killerCount: 1,
-    mingleSeconds: 60,
-    discussSeconds: 120
+    totalBullets: 4,
+    targetKills: 3
   }
 }
 
@@ -429,38 +429,30 @@ export function normalizeFoolKillerConfig(
   cfg: Partial<FoolKillerGameConfig> | null | undefined,
   fallbackPlayerCount = 6
 ): FoolKillerGameConfig {
-  const playerCount = Math.min(Math.max(cfg?.playerCount || fallbackPlayerCount, 4), 10)
-  const killerCount = playerCount >= 8 && cfg?.killerCount === 2 ? 2 : 1
+  const playerCount = Math.min(Math.max(cfg?.playerCount || fallbackPlayerCount, 5), 10)
   return {
     playerCount,
-    killerCount,
-    mingleSeconds: cfg?.mingleSeconds || 60,
-    discussSeconds: cfg?.discussSeconds || 120
+    killerCount: 1,
+    totalBullets: 4,
+    targetKills: 3
   }
 }
 
 export function getFoolKillerConfigStats(cfg: FoolKillerGameConfig): {
   goodCount: number
   evilCount: number
-  allowsTwoKillers: boolean
   isValid: boolean
   validationMessage: string | null
 } {
-  const evilCount = 1 + cfg.killerCount
+  const evilCount = 2 // Fixed 1 Boss + 1 Killer
   const goodCount = Math.max(0, cfg.playerCount - evilCount)
-  const allowsTwoKillers = cfg.playerCount >= 8
   let validationMessage: string | null = null
-  if (cfg.playerCount < 4 || cfg.playerCount > 10) {
-    validationMessage = '人数需在 4–10 人之间'
-  } else if (cfg.playerCount < 8 && cfg.killerCount > 1) {
-    validationMessage = '8–10 人局才支持 2 名杀手'
-  } else if (evilCount > goodCount) {
-    validationMessage = '杀手阵营人数不能多于好人'
+  if (cfg.playerCount < 5 || cfg.playerCount > 10) {
+    validationMessage = '人数需在 5–10 人之间'
   }
   return {
     goodCount,
     evilCount,
-    allowsTwoKillers,
     isValid: validationMessage === null,
     validationMessage
   }
@@ -494,21 +486,19 @@ export interface FoolKillerPlayerStatus {
 export interface FoolKillerPrivateInfo {
   role: FoolKillerRoleInfo
   secretSignal?: FoolKillerSecretSignal
-  linked: boolean
-  linkedPartnerIds?: string[]
-  myLinkGuess?: string
-  bossMarkedTargetId?: string
-  hasSubmitted: boolean
-  myNightTarget?: string
-  myVoteTarget?: string
+  currentTargetId?: string
+  canVote: boolean
   hasVoted: boolean
+  myVoteTarget?: string
 }
 
-export interface FoolKillerNightOutcome {
+export interface FoolKillerShotOutcome {
   round: number
-  eliminatedIds: string[]
+  hit: boolean
   friendlyFire: boolean
-  friendlyKiller?: string
+  eliminatedId?: string
+  bulletsLeft: number
+  totalKills: number
   summary: string
 }
 
@@ -518,52 +508,41 @@ export interface FoolKillerVoteRecord {
 }
 
 export interface FoolKillerVoteOutcome {
-  round: number
   records: FoolKillerVoteRecord[]
   tally: Record<string, number>
   abstainCount: number
   isTie: boolean
   eliminatedId?: string
+  bossCaught: boolean
   summary: string
-}
-
-export interface FoolKillerRoundSummary {
-  round: number
-  nightOutcome?: FoolKillerNightOutcome
-  voteOutcome?: FoolKillerVoteOutcome
 }
 
 export interface FoolKillerRevealedRole {
   playerId: string
   role: FoolKillerRoleInfo
-  linked?: boolean
 }
 
 export interface FoolKillerGameState {
   gameId: 'fool_killer' | string
   roomCode: string
-  phase:
-    | 'briefing'
-    | 'mingle'
-    | 'assassination'
-    | 'night_result'
-    | 'discussion'
-    | 'voting'
-    | 'vote_result'
-    | 'game_over'
-    | string
+  phase: 'briefing' | 'mission' | 'boss_pick' | 'voting' | 'game_over' | string
   currentRound: number
   phaseStartedAt: number
+  briefingUnlockAt: number
+  wakeUpAt?: number
   config: FoolKillerGameConfig
   players: FoolKillerPlayerStatus[]
   aliveCount: number
+  bulletsLeft: number
+  totalBullets: number
+  successfulKills: number
+  targetKills: number
   myPrivate: FoolKillerPrivateInfo
   briefingReadyIds: string[]
-  nightSubmittedIds: string[]
   votedPlayerIds: string[]
-  lastNightOutcome?: FoolKillerNightOutcome
-  lastVoteOutcome?: FoolKillerVoteOutcome
-  roundHistory: FoolKillerRoundSummary[]
+  lastShotOutcome?: FoolKillerShotOutcome
+  shotHistory: FoolKillerShotOutcome[]
+  voteOutcome?: FoolKillerVoteOutcome
   winner?: 'good' | 'evil' | string
   winReason?: string
   friendlyFireEnd?: boolean

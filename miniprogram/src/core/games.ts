@@ -62,16 +62,16 @@ export const GAME_CATALOG: GameDescriptor[] = [
     id: 'fool_killer',
     name: '笨蛋杀手',
     englishName: 'Fool Killer',
-    tagline: '双盲接头 · 暗号暗杀 · 4–10 人爆笑聚会推理',
-    minPlayers: 4,
+    tagline: '双盲接头 · 4发子弹 · 3杀投票抓老板',
+    minPlayers: 5,
     maxPlayers: 10,
-    recommendedMin: 5,
+    recommendedMin: 6,
     recommendedMax: 8,
     durationText: '10–20 分钟',
     glyph: '🎭',
     accentColor: '#D46A5A',
     status: 'playable',
-    highlights: ['老板与杀手双盲暗号接头', '误杀老板好人立胜', '防偷窥掩护 + 语音上帝']
+    highlights: ['4发子弹 · 杀对3次进入投票', '杀错不死人 · 误杀老板直负', '防偷窥掩护 + 语音上帝']
   }
 ]
 

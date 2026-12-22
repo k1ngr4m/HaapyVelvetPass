@@ -32,19 +32,19 @@ var roleCatalog = map[RoleID]RoleInfo{
 		ID:          RoleBoss,
 		Name:        "老板",
 		Faction:     FactionEvil,
-		Description: "杀手阵营幕后指挥。开局不知谁是杀手，需用暗号接头并在暗中标记悬赏目标；若被杀手误杀则好人直接获胜。",
+		Description: "杀手阵营幕后指挥。开局知晓接头动作与首个目标，每轮开枪后天黑由你指定下一目标；避免被杀手误杀，且不要在最终投票中被投出。",
 	},
 	RoleKiller: {
 		ID:          RoleKiller,
 		Name:        "杀手",
 		Faction:     FactionEvil,
-		Description: "杀手阵营执行者。开局不知谁是老板，需凭暗号相认并执行暗杀；若不慎误杀老板，好人将直接获胜！",
+		Description: "杀手阵营执行者。开局知晓接头动作，需在自由互动中默默认出老板并击杀老板指定的目标；共 4 发子弹，杀对 3 次进入投票，误杀老板直接判负！",
 	},
 	RoleCivilian: {
 		ID:          RoleCivilian,
 		Name:        "好人",
 		Faction:     FactionGood,
-		Description: "普通聚会宾客。观察众人的异常举动、眼神与暗号破绽，通过投票将老板与杀手全部放逐。",
+		Description: "普通聚会宾客。观察众人的异常举动与眼神，若被杀对则本局禁言且无法投票；若存活到最终投票，投出老板即可获胜！",
 	},
 }
 
@@ -103,84 +103,60 @@ func PickRandomSignal(rng *rand.Rand) SecretSignal {
 	return signalPool[rng.Intn(len(signalPool))]
 }
 
+const (
+	MinPlayers          = 5
+	MaxPlayers          = 10
+	TotalBullets        = 4
+	TargetKills         = 3
+	BriefingLockSeconds = 5
+	WakeUpDelayMs       = 2000
+)
+
 // GameConfig configures a Fool Killer room.
+// Fixed composition: 1 Boss + 1 Killer + remaining Civilians, 4 bullets, 3 target kills.
 type GameConfig struct {
-	PlayerCount    int `json:"playerCount"`
-	KillerCount    int `json:"killerCount"`
-	MingleSeconds  int `json:"mingleSeconds"`
-	DiscussSeconds int `json:"discussSeconds"`
+	PlayerCount  int `json:"playerCount"`
+	KillerCount  int `json:"killerCount"`
+	TotalBullets int `json:"totalBullets"`
+	TargetKills  int `json:"targetKills"`
 }
 
 func DefaultConfigForCount(playerCount int) GameConfig {
-	if playerCount < 4 {
-		playerCount = 4
+	if playerCount < MinPlayers {
+		playerCount = MinPlayers
 	}
-	if playerCount > 10 {
-		playerCount = 10
+	if playerCount > MaxPlayers {
+		playerCount = MaxPlayers
 	}
 	return GameConfig{
-		PlayerCount:    playerCount,
-		KillerCount:    1,
-		MingleSeconds:  60,
-		DiscussSeconds: 120,
+		PlayerCount:  playerCount,
+		KillerCount:  1,
+		TotalBullets: TotalBullets,
+		TargetKills:  TargetKills,
 	}
 }
 
 func NormalizeAndValidateConfig(playerCount int, cfg GameConfig) (GameConfig, error) {
-	if playerCount < 4 || playerCount > 10 {
-		return GameConfig{}, fmt.Errorf("笨蛋杀手仅支持 4–10 人游玩")
+	if playerCount < MinPlayers || playerCount > MaxPlayers {
+		return GameConfig{}, fmt.Errorf("笨蛋杀手仅支持 %d–%d 人游玩", MinPlayers, MaxPlayers)
 	}
 
-	out := cfg
-	out.PlayerCount = playerCount
-
-	if out.KillerCount <= 0 {
-		out.KillerCount = 1
-	}
-	if playerCount < 8 && out.KillerCount > 1 {
-		return GameConfig{}, fmt.Errorf("8–10 人局才支持配置 2 名杀手")
-	}
-	if out.KillerCount > 2 {
-		return GameConfig{}, fmt.Errorf("杀手数量最多为 2 名")
-	}
-
-	// Ensure evil camp (1 boss + killerCount) never starts outnumbering good camp.
-	// Note: 4-player games start at 2v2 (1 boss + 1 killer vs 2 civilians).
-	evilCount := 1 + out.KillerCount
-	goodCount := playerCount - evilCount
-	if evilCount > goodCount {
-		return GameConfig{}, fmt.Errorf("杀手阵营人数不能多于好人人数")
-	}
-
-	if out.MingleSeconds == 0 {
-		out.MingleSeconds = 60
-	}
-	if out.MingleSeconds < 15 || out.MingleSeconds > 300 {
-		return GameConfig{}, fmt.Errorf("互动接头时长需在 15–300 秒之间")
-	}
-
-	if out.DiscussSeconds == 0 {
-		out.DiscussSeconds = 120
-	}
-	if out.DiscussSeconds < 30 || out.DiscussSeconds > 600 {
-		return GameConfig{}, fmt.Errorf("自由讨论时长需在 30–600 秒之间")
-	}
-
-	return out, nil
+	return GameConfig{
+		PlayerCount:  playerCount,
+		KillerCount:  1,
+		TotalBullets: TotalBullets,
+		TargetKills:  TargetKills,
+	}, nil
 }
 
-// BuildRoleDeck builds and shuffles the role deck: 1 Boss + KillerCount Killers + Civilians.
+// BuildRoleDeck builds and shuffles the role deck: 1 Boss + 1 Killer + Civilians.
 func BuildRoleDeck(playerCount int, cfg GameConfig, rng *rand.Rand) ([]RoleID, error) {
-	norm, err := NormalizeAndValidateConfig(playerCount, cfg)
-	if err != nil {
+	if _, err := NormalizeAndValidateConfig(playerCount, cfg); err != nil {
 		return nil, err
 	}
 
 	deck := make([]RoleID, 0, playerCount)
-	deck = append(deck, RoleBoss)
-	for i := 0; i < norm.KillerCount; i++ {
-		deck = append(deck, RoleKiller)
-	}
+	deck = append(deck, RoleBoss, RoleKiller)
 	for len(deck) < playerCount {
 		deck = append(deck, RoleCivilian)
 	}
