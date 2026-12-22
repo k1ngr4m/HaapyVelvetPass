@@ -1,6 +1,6 @@
 {
   "name": "velvetpass-miniprogram",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "过牌 (VelvetPass) 暗夜黑金聚会桌游 - Taro 微信小程序端",
   "scripts": {

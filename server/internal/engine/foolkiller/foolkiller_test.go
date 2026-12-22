@@ -77,6 +77,20 @@ func TestDoubleBlindLinkAndPrivacyIsolation(t *testing.T) {
 	}
 
 	// Verify civilian never sees secret signal or evil info.
+	rawCiv, err := s.StateForPlayer(civID)
+	if err != nil {
+		t.Fatalf("StateForPlayer(%s) error: %v", civID, err)
+	}
+	var rawMap map[string]any
+	if err := json.Unmarshal(rawCiv, &rawMap); err != nil {
+		t.Fatalf("unmarshal raw map error: %v", err)
+	}
+	for _, field := range []string{"players", "briefingReadyIds", "nightSubmittedIds", "votedPlayerIds", "roundHistory", "historyLog"} {
+		if _, ok := rawMap[field].([]any); !ok {
+			t.Fatalf("expected JSON field %q to be a non-null array, got %#v", field, rawMap[field])
+		}
+	}
+
 	civState := decodeState(t, s, civID)
 	if civState.MyPrivate.SecretSignal != nil {
 		t.Fatalf("civilian should not see secretSignal")

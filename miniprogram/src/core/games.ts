@@ -72,36 +72,6 @@ export const GAME_CATALOG: GameDescriptor[] = [
     accentColor: '#D46A5A',
     status: 'playable',
     highlights: ['老板与杀手双盲暗号接头', '误杀老板好人立胜', '防偷窥掩护 + 语音上帝']
-  },
-  {
-    id: 'werewolf_preview',
-    name: '暗夜狼人杀',
-    englishName: 'Nocturne Werewolf',
-    tagline: 'AI 法官自动主持夜晚睁眼与警长竞选',
-    minPlayers: 6,
-    maxPlayers: 12,
-    recommendedMin: 8,
-    recommendedMax: 12,
-    durationText: '30–50 分钟',
-    glyph: '☾',
-    accentColor: '#8F7FD1',
-    status: 'comingSoon',
-    highlights: ['全自动语音法官', '自定义板子']
-  },
-  {
-    id: 'undercover_preview',
-    name: '谁是卧底',
-    englishName: 'Hidden Word',
-    tagline: '海量词库自动发词，聚会破冰神器',
-    minPlayers: 4,
-    maxPlayers: 12,
-    recommendedMin: 5,
-    recommendedMax: 8,
-    durationText: '10–15 分钟',
-    glyph: '◉',
-    accentColor: '#4E9A8E',
-    status: 'comingSoon',
-    highlights: ['3 秒极速开局', '支持白板角色']
   }
 ]
 

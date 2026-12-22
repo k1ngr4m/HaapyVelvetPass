@@ -149,6 +149,8 @@ func (e *Engine) NewSession(roomCode string, players []protocol.PlayerInfo, rawC
 		nightSubmitted:  make(map[string]bool),
 		killerTargets:   make(map[string]string),
 		votes:           make(map[string]string),
+		roundHistory:    make([]RoundSummary, 0),
+		historyLog:      make([]string, 0),
 		rng:             rng,
 		startedAt:       time.Now().UnixMilli(),
 	}
@@ -1173,6 +1175,15 @@ func (s *Session) StateForPlayer(playerID string) (json.RawMessage, error) {
 		}
 	}
 
+	roundHistory := s.roundHistory
+	if roundHistory == nil {
+		roundHistory = make([]RoundSummary, 0)
+	}
+	historyLog := s.historyLog
+	if historyLog == nil {
+		historyLog = make([]string, 0)
+	}
+
 	view := PlayerScopedState{
 		GameID:            GameID,
 		RoomCode:          s.roomCode,
@@ -1188,14 +1199,14 @@ func (s *Session) StateForPlayer(playerID string) (json.RawMessage, error) {
 		VotedPlayerIDs:    votedIDs,
 		LastNightOutcome:  s.lastNightOutcome,
 		LastVoteOutcome:   s.lastVoteOutcome,
-		RoundHistory:      s.roundHistory,
+		RoundHistory:      roundHistory,
 		Winner:            s.winner,
 		WinReason:         s.winReason,
 		FriendlyFireEnd:   s.friendlyFireEnd,
 		RevealedSignal:    revealedSignal,
 		RevealedRoles:     revealedRoles,
 		VoiceCue:          s.voiceCue,
-		HistoryLog:        s.historyLog,
+		HistoryLog:        historyLog,
 	}
 	return json.Marshal(view)
 }
