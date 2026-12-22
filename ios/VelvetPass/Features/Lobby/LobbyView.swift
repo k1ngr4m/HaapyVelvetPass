@@ -128,15 +128,9 @@ struct LobbyView: View {
 
     private var gamesCollectionSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("聚会游戏馆")
-                    .font(VPTypography.title(20))
-                    .foregroundColor(VPTheme.textPrimary)
-                Spacer()
-                Text("模块化持续扩展")
-                    .font(VPTypography.caption(12))
-                    .foregroundColor(VPTheme.textSecondary)
-            }
+            Text("聚会游戏馆")
+                .font(VPTypography.title(20))
+                .foregroundColor(VPTheme.textPrimary)
 
             VStack(spacing: 14) {
                 ForEach(registry.allDescriptors) { game in
@@ -173,21 +167,9 @@ struct LobbyView: View {
                         )
 
                         VStack(alignment: .leading, spacing: 4) {
-                            HStack(spacing: 8) {
-                                Text(game.name)
-                                    .font(VPTypography.title(19))
-                                    .foregroundColor(VPTheme.textPrimary)
-                                Text(game.status.badgeText)
-                                    .font(VPTypography.caption(10, weight: .semibold))
-                                    .foregroundColor(game.status == .comingSoon ? VPTheme.textSecondary : VPTheme.bgCanvas)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 3)
-                                    .background(
-                                        Capsule().fill(
-                                            game.status == .comingSoon ? VPTheme.bgElevated : game.status.badgeColor
-                                        )
-                                    )
-                            }
+                            Text(game.name)
+                                .font(VPTypography.title(19))
+                                .foregroundColor(VPTheme.textPrimary)
 
                             Text(game.englishName)
                                 .font(VPTypography.caption(11, weight: .medium))

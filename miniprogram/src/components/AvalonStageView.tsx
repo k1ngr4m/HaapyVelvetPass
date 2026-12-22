@@ -9,6 +9,7 @@ import {
 } from '../core/models'
 import { sessionStore } from '../core/sessionStore'
 import { useVoiceGod } from '../core/voiceGod'
+import { GameRulesEntryCard, GameRulesModal } from './GameRulesModal'
 import {
   VPAvatarView,
   VPLuxuryCard,
@@ -30,6 +31,7 @@ export function AvalonStageView({
   const [isHoldingReveal, setIsHoldingReveal] = useState(false)
   const [showIdentityModal, setShowIdentityModal] = useState(false)
   const [showHistoryModal, setShowHistoryModal] = useState(false)
+  const [showRulesModal, setShowRulesModal] = useState(false)
   const [selectedTeamIds, setSelectedTeamIds] = useState<string[]>([])
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null)
 
@@ -838,7 +840,22 @@ export function AvalonStageView({
 
         {/* Dynamic Phase Content */}
         {renderPhaseContent()}
+
+        <View className='phase-mt'>
+          <GameRulesEntryCard
+            gameId='avalon'
+            gameName='阿瓦隆'
+            onClick={() => setShowRulesModal(true)}
+          />
+        </View>
       </View>
+
+      <GameRulesModal
+        visible={showRulesModal}
+        gameId='avalon'
+        gameName='阿瓦隆'
+        onClose={() => setShowRulesModal(false)}
+      />
 
       {/* Identity Quick Peek Modal */}
       {showIdentityModal && (

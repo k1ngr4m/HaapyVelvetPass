@@ -246,6 +246,12 @@ type Session struct {
 
 func (s *Session) GameID() string { return GameID }
 
+func (s *Session) IsFinished() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.phase == PhaseGameOver
+}
+
 func (s *Session) currentLeader() protocol.PlayerInfo {
 	return s.players[s.leaderIdx]
 }

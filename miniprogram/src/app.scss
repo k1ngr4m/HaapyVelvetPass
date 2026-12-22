@@ -1182,3 +1182,300 @@ button::after {
   color: $text-secondary;
   line-height: 1.5;
 }
+
+/* ==========================================================================
+   Game Rules Entry Card & Modal
+   ========================================================================== */
+
+.rules-entry-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--vp-card-bg, linear-gradient(145deg, #171A22 0%, #101218 100%));
+  border: 1px solid $gold-hairline;
+  box-shadow: var(--vp-card-shadow, 0 10px 24px rgba(0, 0, 0, 0.42));
+}
+
+.rules-entry-card__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(212, 175, 106, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.rules-entry-card__icon-glyph {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.rules-entry-card__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rules-entry-card__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.rules-entry-card__sub {
+  font-size: 11px;
+  color: $text-secondary;
+}
+
+.rules-entry-card__arrow {
+  font-size: 20px;
+  font-weight: 600;
+  color: $gold-primary;
+  line-height: 1;
+}
+
+.rules-modal-sheet {
+  display: flex;
+  flex-direction: column;
+  max-height: 86vh;
+  overflow: hidden;
+}
+
+.rules-modal__meta {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: $text-secondary;
+}
+
+.rules-modal__scroll {
+  max-height: 68vh;
+}
+
+.rules-modal__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 16px;
+}
+
+.rules-card {
+  padding: 15px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rules-card__title {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: $gold-primary;
+}
+
+.rules-card__text {
+  display: block;
+  font-size: 13px;
+  color: $text-primary;
+  line-height: 1.6;
+}
+
+.rules-role-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rules-role-item {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: $bg-elevated;
+  border: 1px solid $gold-hairline;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rules-role-item--good {
+  border-color: rgba(78, 127, 168, 0.3);
+}
+
+.rules-role-item--evil {
+  border-color: rgba(168, 66, 75, 0.3);
+}
+
+.rules-role-item__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rules-role-item__name {
+  font-size: 14px;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.rules-role-item__tag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.rules-role-item__tag--good {
+  color: $accent-good;
+  background: rgba(78, 127, 168, 0.16);
+}
+
+.rules-role-item__tag--evil {
+  color: $accent-evil;
+  background: rgba(168, 66, 75, 0.16);
+}
+
+.rules-role-item__desc {
+  font-size: 12px;
+  color: $text-secondary;
+  line-height: 1.5;
+}
+
+.rules-flow-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rules-flow-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.rules-flow-item__num {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: $gold-primary;
+  color: var(--vp-btn-primary-text, #0A0B0E);
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.rules-flow-item__text {
+  flex: 1;
+  font-size: 12px;
+  color: $text-secondary;
+  line-height: 1.55;
+}
+
+.rules-win-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rules-win-box--good {
+  background: rgba(78, 127, 168, 0.11);
+  border: 1px solid rgba(78, 127, 168, 0.3);
+}
+
+.rules-win-box--evil {
+  background: rgba(168, 66, 75, 0.11);
+  border: 1px solid rgba(168, 66, 75, 0.3);
+}
+
+.rules-win-box__title {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rules-win-box__title--good {
+  color: $accent-good;
+}
+
+.rules-win-box__title--evil {
+  color: $accent-evil;
+}
+
+.rules-win-box__line {
+  font-size: 12px;
+  color: $text-secondary;
+  line-height: 1.5;
+}
+
+.rules-table {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rules-table__row {
+  display: flex;
+  align-items: center;
+  padding: 5px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: $text-primary;
+}
+
+.rules-table__row--head {
+  background: $bg-elevated;
+  color: $gold-light;
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.rules-table__col-count {
+  width: 38px;
+  flex-shrink: 0;
+}
+
+.rules-table__col-count.is-strong {
+  font-weight: 600;
+}
+
+.rules-table__col-split {
+  width: 58px;
+  flex-shrink: 0;
+}
+
+.rules-table__col-split.is-muted {
+  font-size: 11px;
+  color: $text-secondary;
+}
+
+.rules-table__col-round {
+  flex: 1;
+  text-align: center;
+}
+
+.rules-table__col-round.is-two-fail {
+  color: $accent-evil;
+  font-weight: 700;
+}
+
+.rules-tips {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rules-tips__line {
+  font-size: 12px;
+  color: $text-secondary;
+  line-height: 1.55;
+}

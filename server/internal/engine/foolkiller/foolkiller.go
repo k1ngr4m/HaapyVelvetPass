@@ -302,6 +302,12 @@ type Session struct {
 
 func (s *Session) GameID() string { return GameID }
 
+func (s *Session) IsFinished() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.phase == PhaseGameOver
+}
+
 func (s *Session) nowMs() int64 {
 	if s.nowFunc != nil {
 		return s.nowFunc().UnixMilli()

@@ -181,7 +181,6 @@ export default function LobbyPage() {
           {/* Pluggable Game Catalog */}
           <View className='section-header'>
             <Text className='section-header__title'>聚会游戏馆</Text>
-            <Text className='section-header__sub'>模块化持续扩展</Text>
           </View>
 
           {GAME_CATALOG.map((game) => {
@@ -209,13 +208,6 @@ export default function LobbyPage() {
                     <View className='game-card__meta'>
                       <View className='game-card__name-row'>
                         <Text className='game-card__name'>{game.name}</Text>
-                        <Text
-                          className={`game-card__badge ${
-                            playable ? 'game-card__badge--playable' : 'game-card__badge--soon'
-                          }`}
-                        >
-                          {playable ? '可开局' : '即将上线'}
-                        </Text>
                       </View>
                       <Text className='game-card__en'>{game.englishName}</Text>
                     </View>

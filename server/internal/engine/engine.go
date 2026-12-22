@@ -21,6 +21,12 @@ type BotAwareSession interface {
 	StepBots() bool
 }
 
+// FinishAwareSession is an optional interface implemented by games that can
+// report whether the current match has reached a terminal (game over) state.
+type FinishAwareSession interface {
+	IsFinished() bool
+}
+
 // GameEngine is the plugin interface every tabletop game implements on the server.
 type GameEngine interface {
 	ID() string

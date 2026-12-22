@@ -9,6 +9,7 @@ struct FoolKillerStageView: View {
     @State private var revealSecretCard = false
     @State private var showIdentitySheet = false
     @State private var showHistorySheet = false
+    @State private var showRulesSheet = false
 
     @State private var selectedMissionTargetId: String? = nil
     @State private var pendingShootTarget: FoolKillerPlayerStatus? = nil
@@ -64,6 +65,9 @@ struct FoolKillerStageView: View {
                             roundStatusHeader(state)
                             voiceGodBanner(state)
                             phaseContent(state)
+                            GameRulesEntryCard(gameId: "fool_killer", gameName: "笨蛋杀手") {
+                                showRulesSheet = true
+                            }
                         }
                         .padding(.horizontal, VPTheme.pagePadding)
                         .padding(.bottom, 32)
@@ -93,6 +97,9 @@ struct FoolKillerStageView: View {
                 }
                 .sheet(isPresented: $showHistorySheet) {
                     historySheet(state)
+                }
+                .sheet(isPresented: $showRulesSheet) {
+                    GameRulesSheet(gameId: "fool_killer", gameName: "笨蛋杀手")
                 }
                 .alert("确认开枪击杀？", isPresented: $showShootConfirmAlert, presenting: pendingShootTarget) { target in
                     Button("取消", role: .cancel) {

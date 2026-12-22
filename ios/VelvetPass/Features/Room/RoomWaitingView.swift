@@ -5,6 +5,7 @@ struct RoomWaitingView: View {
     let profile: PlayerProfile
 
     @State private var showQRSheet = false
+    @State private var showRulesSheet = false
     @State private var copiedFeedback = false
     @State private var avalonConfig = AvalonGameConfig.recommended(for: 6)
     @State private var foolKillerConfig = FoolKillerGameConfig.recommended(for: 6)
@@ -84,6 +85,15 @@ struct RoomWaitingView: View {
                                 plugin.makeLobbyConfigPreview()
                             }
                         }
+
+                        if let room {
+                            GameRulesEntryCard(
+                                gameId: room.gameId,
+                                gameName: room.gameMeta.name
+                            ) {
+                                showRulesSheet = true
+                            }
+                        }
                     }
                     .padding(.horizontal, VPTheme.pagePadding)
                     .padding(.bottom, 24)
@@ -108,6 +118,11 @@ struct RoomWaitingView: View {
         .sheet(isPresented: $showQRSheet) {
             if let room {
                 RoomQRCodeSheet(roomCode: room.roomCode, gameName: room.gameMeta.name)
+            }
+        }
+        .sheet(isPresented: $showRulesSheet) {
+            if let room {
+                GameRulesSheet(gameId: room.gameId, gameName: room.gameMeta.name)
             }
         }
     }

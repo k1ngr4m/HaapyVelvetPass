@@ -504,9 +504,14 @@ func (h *Hub) handleClientMessage(playerID string, env protocol.Envelope) {
 			h.sendError(slot, "forbidden", "仅房主可以开始游戏")
 			return
 		}
+		isRematch := false
 		if h.status != StatusWaiting {
-			h.sendError(slot, "invalid_state", "游戏已经开始")
-			return
+			if fs, ok := h.session.(engine.FinishAwareSession); ok && fs.IsFinished() {
+				isRematch = true
+			} else {
+				h.sendError(slot, "invalid_state", "游戏已经开始")
+				return
+			}
 		}
 		var p protocol.GameStartPayload
 		if len(env.Payload) > 0 {
@@ -515,14 +520,26 @@ func (h *Hub) handleClientMessage(playerID string, env protocol.Envelope) {
 
 		meta := h.game.Meta()
 		players := h.sortedPlayers()
+		if isRematch {
+			active := make([]protocol.PlayerInfo, 0, len(players))
+			for _, pl := range players {
+				if !pl.IsOnline && !pl.IsBot {
+					continue
+				}
+				active = append(active, pl)
+			}
+			players = active
+		}
 		if !p.AllowPreviewMode && len(players) < meta.MinPlayers {
 			h.sendError(slot, "not_enough_players", fmt.Sprintf("%s 至少需要 %d 位玩家（当前 %d 人）", meta.Name, meta.MinPlayers, len(players)))
 			return
 		}
-		for _, pl := range players {
-			if !pl.IsHost && !pl.IsReady {
-				h.sendError(slot, "players_not_ready", fmt.Sprintf("玩家 %s 尚未准备", pl.Nickname))
-				return
+		if !isRematch {
+			for _, pl := range players {
+				if !pl.IsHost && !pl.IsReady {
+					h.sendError(slot, "players_not_ready", fmt.Sprintf("玩家 %s 尚未准备", pl.Nickname))
+					return
+				}
 			}
 		}
 
@@ -534,6 +551,16 @@ func (h *Hub) handleClientMessage(playerID string, env protocol.Envelope) {
 		if err != nil {
 			h.sendError(slot, "start_failed", err.Error())
 			return
+		}
+		if isRematch {
+			for id, pl := range h.players {
+				if !pl.info.IsOnline && !pl.info.IsBot {
+					delete(h.players, id)
+					continue
+				}
+				pl.info.IsReady = true
+			}
+			h.ensureHost()
 		}
 		h.session = sess
 		h.status = StatusPlaying

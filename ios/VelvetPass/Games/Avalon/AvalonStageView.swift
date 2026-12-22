@@ -10,6 +10,7 @@ struct AvalonStageView: View {
     @State private var selectedTeamIds: Set<String> = []
     @State private var selectedTargetId: String? = nil
     @State private var showHistorySheet = false
+    @State private var showRulesSheet = false
 
     private var state: AvalonGameState? {
         guard let data = session.rawGameState else { return nil }
@@ -36,6 +37,9 @@ struct AvalonStageView: View {
                             questBoardHeader(state)
                             voiceGodBanner(state)
                             phaseContent(state)
+                            GameRulesEntryCard(gameId: "avalon", gameName: "阿瓦隆") {
+                                showRulesSheet = true
+                            }
                         }
                         .padding(.horizontal, VPTheme.pagePadding)
                         .padding(.bottom, 32)
@@ -59,6 +63,9 @@ struct AvalonStageView: View {
                 }
                 .sheet(isPresented: $showHistorySheet) {
                     historySheet(state)
+                }
+                .sheet(isPresented: $showRulesSheet) {
+                    GameRulesSheet(gameId: "avalon", gameName: "阿瓦隆")
                 }
             } else {
                 VStack(spacing: 14) {

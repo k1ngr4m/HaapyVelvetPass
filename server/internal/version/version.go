@@ -5,7 +5,7 @@ import "fmt"
 // Version is the semantic version of velvetpass-server.
 // Bump this value whenever server code changes before deploying.
 var (
-	Version   = "0.3.0"
+	Version   = "0.3.1"
 	GitCommit = "dev"
 	BuildTime = "unknown"
 )

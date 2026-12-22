@@ -9,6 +9,7 @@ import {
 } from '../core/models'
 import { sessionStore } from '../core/sessionStore'
 import { useVoiceGod } from '../core/voiceGod'
+import { GameRulesEntryCard, GameRulesModal } from './GameRulesModal'
 import {
   VPAvatarView,
   VPLuxuryCard,
@@ -46,6 +47,7 @@ export function FoolKillerStageView({
   const [revealSecret, setRevealSecret] = useState(false)
   const [showIdentityModal, setShowIdentityModal] = useState(false)
   const [showHistoryModal, setShowHistoryModal] = useState(false)
+  const [showRulesModal, setShowRulesModal] = useState(false)
   const [selectedMissionId, setSelectedMissionId] = useState<string | null>(null)
   const [selectedBossPickId, setSelectedBossPickId] = useState<string | null>(null)
   const [selectedVoteId, setSelectedVoteId] = useState<string | null>(null)
@@ -667,6 +669,19 @@ export function FoolKillerStageView({
           )}
         </View>
       )}
+
+      <GameRulesEntryCard
+        gameId='fool_killer'
+        gameName='笨蛋杀手'
+        onClick={() => setShowRulesModal(true)}
+      />
+
+      <GameRulesModal
+        visible={showRulesModal}
+        gameId='fool_killer'
+        gameName='笨蛋杀手'
+        onClose={() => setShowRulesModal(false)}
+      />
 
       {/* 身份/暗号弹窗 */}
       {showIdentityModal && (

@@ -20,6 +20,7 @@ import {
 import { sessionStore } from '../core/sessionStore'
 import { AvalonConfigEditor } from './AvalonConfigEditor'
 import { FoolKillerConfigEditor } from './FoolKillerConfigEditor'
+import { GameRulesEntryCard, GameRulesModal } from './GameRulesModal'
 import {
   VPAvatarView,
   VPLuxuryCard,
@@ -40,6 +41,7 @@ export function RoomWaitingView({
   onLeave: () => void
 }) {
   const [copied, setCopied] = useState(false)
+  const [showRulesModal, setShowRulesModal] = useState(false)
   const [avalonConfig, setAvalonConfig] = useState<AvalonGameConfig>(() =>
     recommendedAvalonConfig(6)
   )
@@ -410,7 +412,23 @@ export function RoomWaitingView({
             )}
           </VPLuxuryCard>
         )}
+
+        {room && (
+          <GameRulesEntryCard
+            gameId={room.gameId}
+            gameName={room.gameMeta.name}
+            className='room-section'
+            onClick={() => setShowRulesModal(true)}
+          />
+        )}
       </View>
+
+      <GameRulesModal
+        visible={showRulesModal}
+        gameId={room?.gameId}
+        gameName={room?.gameMeta.name}
+        onClose={() => setShowRulesModal(false)}
+      />
 
       {/* Bottom Action Bar */}
       <View className='room-bottom-bar'>

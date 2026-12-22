@@ -81,7 +81,7 @@ struct VPPrimaryButton: View {
             HStack(spacing: 8) {
                 if isLoading {
                     ProgressView()
-                        .tint(VPTheme.bgCanvas)
+                        .tint(isDisabled ? VPTheme.textSecondary : VPTheme.bgCanvas)
                 } else {
                     if let systemImage {
                         Image(systemName: systemImage)
@@ -91,7 +91,7 @@ struct VPPrimaryButton: View {
                         .font(VPTypography.headline(16, weight: .semibold))
                 }
             }
-            .foregroundColor(VPTheme.bgCanvas)
+            .foregroundColor(isDisabled ? VPTheme.textSecondary : VPTheme.bgCanvas)
             .frame(maxWidth: .infinity)
             .frame(height: 52)
             .background(
@@ -104,9 +104,9 @@ struct VPPrimaryButton: View {
             )
             .overlay(
                 RoundedRectangle(cornerRadius: VPTheme.controlRadius, style: .continuous)
-                    .strokeBorder(VPTheme.goldLight.opacity(isDisabled ? 0.08 : 0.45), lineWidth: 0.75)
+                    .strokeBorder(VPTheme.goldLight.opacity(isDisabled ? 0.14 : 0.45), lineWidth: 0.75)
             )
-            .opacity(isDisabled ? 0.55 : 1.0)
+            .opacity(isDisabled ? 0.85 : 1.0)
         }
         .disabled(isDisabled || isLoading)
     }
