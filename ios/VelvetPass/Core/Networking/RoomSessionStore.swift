@@ -30,7 +30,7 @@ final class RoomSessionStore: ObservableObject {
         self.api = RoomAPIClient(config: config)
         self.ws = RoomWebSocketClient()
         self.ws.onEvent = { [weak self] event in
-            Task { @MainActor in
+            MainActor.assumeIsolated {
                 self?.handleWebSocketEvent(event)
             }
         }
@@ -125,8 +125,13 @@ final class RoomSessionStore: ObservableObject {
 
     func reconnectIfNeeded() {
         guard let code = activeRoomCode, let profile = activeProfile else { return }
-        connectionStatus = .reconnecting
-        connectToRoom(code: code, profile: profile)
+        switch connectionStatus {
+        case .connected, .connecting, .reconnecting:
+            return
+        case .idle, .failed:
+            connectionStatus = .reconnecting
+            connectToRoom(code: code, profile: profile)
+        }
     }
 
     // MARK: - Room Commands
@@ -257,7 +262,19 @@ final class RoomSessionStore: ObservableObject {
             }
 
         case RoomMessageType.roomClosed:
-            toastError = "房间已解散"
+            if let payloadData = env.payload?.data,
+               let closed = try? JSONDecoder().decode(RoomClosedPayload.self, from: payloadData) {
+                switch closed.reason {
+                case "idle_timeout":
+                    toastError = "房间长时间无人活动已自动解散"
+                case "server_shutdown":
+                    toastError = "服务端重启维护，房间已关闭"
+                default:
+                    toastError = "房间已解散"
+                }
+            } else {
+                toastError = "房间已解散"
+            }
             leaveRoom()
 
         default:

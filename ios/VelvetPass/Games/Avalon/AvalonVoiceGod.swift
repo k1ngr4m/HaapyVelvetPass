@@ -20,6 +20,7 @@ final class AvalonVoiceGod: NSObject, ObservableObject {
 
     private let synthesizer = AVSpeechSynthesizer()
     private var lastSpokenCueId: Int = 0
+    private var speechGeneration: Int = 0
 
     override init() {
         super.init()
@@ -45,12 +46,15 @@ final class AvalonVoiceGod: NSObject, ObservableObject {
     }
 
     func stopSpeaking() {
+        speechGeneration += 1
         synthesizer.stopSpeaking(at: .immediate)
         isSpeaking = false
         currentLine = ""
+        deactivateAudioSession()
     }
 
     private func speakSequence(_ lines: [String]) {
+        speechGeneration += 1
         configureAudioSession()
         synthesizer.stopSpeaking(at: .immediate)
 
@@ -80,6 +84,11 @@ final class AvalonVoiceGod: NSObject, ObservableObject {
         try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
         try? session.setActive(true)
     }
+
+    private func deactivateAudioSession() {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setActive(false, options: .notifyOthersOnDeactivation)
+    }
 }
 
 extension AvalonVoiceGod: AVSpeechSynthesizerDelegate {
@@ -96,14 +105,18 @@ extension AvalonVoiceGod: AVSpeechSynthesizerDelegate {
             if !synthesizer.isSpeaking {
                 self.isSpeaking = false
                 self.currentLine = ""
+                self.deactivateAudioSession()
             }
         }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
         Task { @MainActor in
-            self.isSpeaking = false
-            self.currentLine = ""
+            if !synthesizer.isSpeaking {
+                self.isSpeaking = false
+                self.currentLine = ""
+                self.deactivateAudioSession()
+            }
         }
     }
 }

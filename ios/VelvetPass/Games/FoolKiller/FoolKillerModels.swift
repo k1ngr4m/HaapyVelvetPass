@@ -63,7 +63,7 @@ struct FoolKillerGameConfig: Codable, Equatable {
 
 extension RoomState {
     var decodedFoolKillerConfig: FoolKillerGameConfig? {
-        guard let raw = gameConfig?.data else { return nil }
+        guard gameId == "fool_killer", let raw = gameConfig?.data else { return nil }
         return try? JSONDecoder().decode(FoolKillerGameConfig.self, from: raw)
     }
 }
@@ -156,6 +156,7 @@ struct FoolKillerGameState: Codable, Equatable {
     let roomCode: String
     let phase: String
     let currentRound: Int
+    let serverNow: Int64?
     let phaseStartedAt: Int64
     let briefingUnlockAt: Int64
     let wakeUpAt: Int64?

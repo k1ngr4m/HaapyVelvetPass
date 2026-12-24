@@ -51,3 +51,24 @@ func TestHandleHealthIncludesVersionMetadata(t *testing.T) {
 		t.Fatalf("expected buildTime %q, got %q", version.BuildTime, payload.BuildTime)
 	}
 }
+
+func TestWSClientConcurrentSendAndCloseNoPanic(t *testing.T) {
+	client := newWSClient(nil)
+	client.pumpStarted = true // avoid nil conn Close in unit test without socket
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for i := 0; i < 200; i++ {
+			client.Send([]byte(`{"type":"pong"}`))
+		}
+	}()
+
+	time.Sleep(1 * time.Millisecond)
+	client.Close()
+	<-done
+
+	if client.Send([]byte(`{"type":"pong"}`)) {
+		t.Fatalf("expected Send after Close to return false")
+	}
+}

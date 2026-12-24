@@ -27,6 +27,7 @@ type joinRequest struct {
 	playerID string
 	nickname string
 	avatarID string
+	token    string
 	sink     ClientSink
 	reply    chan error
 }
@@ -42,8 +43,9 @@ type clientMessage struct {
 }
 
 type playerSlot struct {
-	info protocol.PlayerInfo
-	sink ClientSink
+	info  protocol.PlayerInfo
+	token string
+	sink  ClientSink
 }
 
 // Hub owns all mutable state for a single room on its own goroutine.
@@ -52,12 +54,15 @@ type Hub struct {
 	createdAt int64
 	registry  *engine.Registry
 
-	mu           sync.RWMutex
-	summaryCache protocol.RoomSummaryResponse
-	lastActive   time.Time
+	mu               sync.RWMutex
+	summaryCache     protocol.RoomSummaryResponse
+	gameConfigCache  json.RawMessage
+	onlineHumanCount int
+	lastActive       time.Time
 
 	status           string
 	hostID           string
+	hostHasJoined    bool
 	game             engine.GameEngine
 	maxPlayers       int
 	customMaxPlayers bool
@@ -71,7 +76,8 @@ type Hub struct {
 	joinCh    chan joinRequest
 	leaveCh   chan leaveRequest
 	msgCh     chan clientMessage
-	stopCh    chan struct{}
+	stopOnce  sync.Once
+	stopCh    chan string
 	stoppedCh chan struct{}
 	botSeq    int
 }
@@ -103,12 +109,13 @@ func NewHubWithOptions(code string, gameEngine engine.GameEngine, registry *engi
 		maxPlayers:       maxPlayers,
 		customMaxPlayers: opts.CustomMaxPlayers,
 		gameConfig:       opts.GameConfig,
+		gameConfigCache:  opts.GameConfig,
 		players:          make(map[string]*playerSlot),
 		nextSeat:         1,
 		joinCh:           make(chan joinRequest, 16),
 		leaveCh:          make(chan leaveRequest, 16),
 		msgCh:            make(chan clientMessage, 64),
-		stopCh:           make(chan struct{}),
+		stopCh:           make(chan string, 1),
 		stoppedCh:        make(chan struct{}),
 	}
 	h.updateSummaryCache()
@@ -119,7 +126,20 @@ func NewHubWithOptions(code string, gameEngine engine.GameEngine, registry *engi
 func (h *Hub) GameConfig() json.RawMessage {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
-	return h.gameConfig
+	return h.gameConfigCache
+}
+
+func (h *Hub) setGameConfig(cfg json.RawMessage) {
+	h.gameConfig = cfg
+	h.mu.Lock()
+	h.gameConfigCache = cfg
+	h.mu.Unlock()
+}
+
+func (h *Hub) OnlineHumanCount() int {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	return h.onlineHumanCount
 }
 
 func (h *Hub) Code() string { return h.code }
@@ -137,16 +157,26 @@ func (h *Hub) LastActive() time.Time {
 }
 
 func (h *Hub) Join(playerID, nickname, avatarID string, sink ClientSink) error {
+	return h.JoinWithToken(playerID, nickname, avatarID, "", sink)
+}
+
+func (h *Hub) JoinWithToken(playerID, nickname, avatarID, token string, sink ClientSink) error {
 	reply := make(chan error, 1)
 	select {
 	case h.joinCh <- joinRequest{
 		playerID: playerID,
 		nickname: nickname,
 		avatarID: avatarID,
+		token:    token,
 		sink:     sink,
 		reply:    reply,
 	}:
-		return <-reply
+		select {
+		case err := <-reply:
+			return err
+		case <-h.stoppedCh:
+			return fmt.Errorf("room %s is closed", h.code)
+		}
 	case <-h.stoppedCh:
 		return fmt.Errorf("room %s is closed", h.code)
 	}
@@ -167,12 +197,13 @@ func (h *Hub) HandleMessage(playerID string, env protocol.Envelope) {
 }
 
 func (h *Hub) Stop(reason string) {
-	select {
-	case <-h.stoppedCh:
-		return
-	default:
+	if reason == "" {
+		reason = "room_closed"
 	}
-	close(h.stopCh)
+	h.stopOnce.Do(func() {
+		h.stopCh <- reason
+		close(h.stopCh)
+	})
 	<-h.stoppedCh
 	log.Printf("[room %s] stopped: %s", h.code, reason)
 }
@@ -198,15 +229,20 @@ func (h *Hub) run() {
 			if h.status == StatusPlaying && h.session != nil {
 				if botSession, ok := h.session.(engine.BotAwareSession); ok {
 					if botSession.StepBots() {
-						h.touch()
+						if h.OnlineHumanCount() > 0 {
+							h.touch()
+						}
 						h.broadcastGameStates()
 					}
 				}
 			}
 
-		case <-h.stopCh:
+		case reason := <-h.stopCh:
+			if reason == "" {
+				reason = "room_closed"
+			}
 			h.closed = true
-			h.broadcastEnvelope(protocol.TypeRoomClosed, protocol.RoomClosedPayload{Reason: "room_closed"})
+			h.broadcastEnvelope(protocol.TypeRoomClosed, protocol.RoomClosedPayload{Reason: reason})
 			for _, p := range h.players {
 				if p.sink != nil {
 					p.sink.Close()
@@ -222,8 +258,14 @@ func (h *Hub) handleJoin(req joinRequest) error {
 
 	// Reconnect existing player seamlessly into the same seat.
 	if existing, ok := h.players[req.playerID]; ok {
+		if existing.token != "" && req.token != existing.token {
+			return fmt.Errorf("身份校验失败，无法接管该席位")
+		}
 		if existing.sink != nil && existing.sink != req.sink {
 			existing.sink.Close()
+		}
+		if existing.token == "" && req.token != "" {
+			existing.token = req.token
 		}
 		if req.nickname != "" {
 			existing.info.Nickname = req.nickname
@@ -233,11 +275,15 @@ func (h *Hub) handleJoin(req joinRequest) error {
 		}
 		existing.info.IsOnline = true
 		existing.sink = req.sink
-		h.ensureHost()
+		hostChanged := h.ensureHost()
 		h.updateSummaryCache()
 		h.broadcastRoomState()
 		if h.status == StatusPlaying && h.session != nil {
-			h.sendGameStateTo(existing)
+			if hostChanged {
+				h.broadcastGameStates()
+			} else {
+				h.sendGameStateTo(existing)
+			}
 		}
 		return nil
 	}
@@ -251,9 +297,10 @@ func (h *Hub) handleJoin(req joinRequest) error {
 	}
 
 	seat := h.allocateSeat()
-	isHost := h.hostID == "" || h.hostID == req.playerID || len(h.players) == 0
+	isHost := h.hostID == "" || h.hostID == req.playerID
 	if isHost {
 		h.hostID = req.playerID
+		h.hostHasJoined = true
 	}
 
 	nickname := req.nickname
@@ -275,7 +322,8 @@ func (h *Hub) handleJoin(req joinRequest) error {
 			IsReady:  isHost, // Host is implicitly ready.
 			IsOnline: true,
 		},
-		sink: req.sink,
+		token: req.token,
+		sink:  req.sink,
 	}
 
 	h.ensureHost()
@@ -304,9 +352,12 @@ func (h *Hub) handleLeave(req leaveRequest) {
 		delete(h.players, req.playerID)
 	}
 
-	h.ensureHost()
+	hostChanged := h.ensureHost()
 	h.updateSummaryCache()
 	h.broadcastRoomState()
+	if hostChanged && h.status == StatusPlaying && h.session != nil {
+		h.broadcastGameStates()
+	}
 }
 
 func (h *Hub) handleClientMessage(playerID string, env protocol.Envelope) {
@@ -336,6 +387,10 @@ func (h *Hub) handleClientMessage(playerID string, env protocol.Envelope) {
 	case protocol.TypePlayerKick:
 		if playerID != h.hostID {
 			h.sendError(slot, "forbidden", "仅房主可以移出玩家")
+			return
+		}
+		if h.status != StatusWaiting {
+			h.sendError(slot, "invalid_state", "游戏进行中无法移出玩家")
 			return
 		}
 		var p protocol.PlayerKickPayload
@@ -466,10 +521,24 @@ func (h *Hub) handleClientMessage(playerID string, env protocol.Envelope) {
 			} else {
 				newCfg = p.GameConfig
 			}
+		} else if newMax != h.maxPlayers {
+			if validator, ok := h.game.(engine.ConfigValidator); ok {
+				if len(newCfg) > 0 && string(newCfg) != "null" {
+					if validated, err := validator.ValidateConfig(newMax, newCfg); err == nil {
+						newCfg = validated
+					} else if defCfg, defErr := validator.ValidateConfig(newMax, nil); defErr == nil {
+						newCfg = defCfg
+					} else {
+						newCfg = nil
+					}
+				} else if defCfg, defErr := validator.ValidateConfig(newMax, nil); defErr == nil {
+					newCfg = defCfg
+				}
+			}
 		}
 		h.maxPlayers = newMax
 		h.customMaxPlayers = newCustomMax
-		h.gameConfig = newCfg
+		h.setGameConfig(newCfg)
 		h.updateSummaryCache()
 		h.broadcastRoomState()
 
@@ -495,7 +564,7 @@ func (h *Hub) handleClientMessage(playerID string, env protocol.Envelope) {
 		h.game = newGame
 		h.maxPlayers = newGame.Meta().MaxPlayers
 		h.customMaxPlayers = false
-		h.gameConfig = nil
+		h.setGameConfig(nil)
 		h.updateSummaryCache()
 		h.broadcastRoomState()
 
@@ -544,8 +613,22 @@ func (h *Hub) handleClientMessage(playerID string, env protocol.Envelope) {
 		}
 
 		startConfig := p.Config
+		usingRoomConfig := false
 		if len(startConfig) == 0 || string(startConfig) == "null" {
 			startConfig = h.gameConfig
+			usingRoomConfig = true
+		}
+		if usingRoomConfig && len(startConfig) > 0 && string(startConfig) != "null" {
+			if validator, ok := h.game.(engine.ConfigValidator); ok {
+				if _, err := validator.ValidateConfig(len(players), startConfig); err != nil {
+					if defCfg, defErr := validator.ValidateConfig(len(players), nil); defErr == nil {
+						startConfig = defCfg
+						h.setGameConfig(defCfg)
+					} else {
+						startConfig = nil
+					}
+				}
+			}
 		}
 		sess, err := h.game.NewSession(h.code, players, startConfig)
 		if err != nil {
@@ -621,12 +704,21 @@ func (h *Hub) allocateSeat() int {
 	return h.nextSeat
 }
 
-func (h *Hub) ensureHost() {
+func (h *Hub) ensureHost() bool {
+	prevHost := h.hostID
 	if slot, ok := h.players[h.hostID]; ok && slot.info.IsOnline && !slot.info.IsBot {
 		for _, p := range h.players {
 			p.info.IsHost = (p.info.ID == h.hostID)
 		}
-		return
+		return false
+	}
+	// If a designated creator hasn't connected yet in waiting lobby, don't let
+	// an early-arriving guest immediately steal host ownership.
+	if h.status == StatusWaiting && h.hostID != "" && !h.hostHasJoined {
+		for _, p := range h.players {
+			p.info.IsHost = false
+		}
+		return false
 	}
 	// Transfer host to lowest-seat online human player.
 	players := h.sortedPlayers()
@@ -652,6 +744,12 @@ func (h *Hub) ensureHost() {
 			p.info.IsReady = true
 		}
 	}
+	if h.hostID != prevHost && h.session != nil {
+		if hostAware, ok := h.session.(engine.HostAwareSession); ok {
+			hostAware.SetHost(h.hostID)
+		}
+	}
+	return h.hostID != prevHost
 }
 
 var botNames = []string{
@@ -697,12 +795,17 @@ func (h *Hub) sortedPlayers() []protocol.PlayerInfo {
 func (h *Hub) updateSummaryCache() {
 	meta := h.game.Meta()
 	humanCount := 0
+	onlineHumanCount := 0
 	for _, p := range h.players {
 		if !p.info.IsBot {
 			humanCount++
+			if p.info.IsOnline {
+				onlineHumanCount++
+			}
 		}
 	}
 	h.mu.Lock()
+	h.onlineHumanCount = onlineHumanCount
 	h.summaryCache = protocol.RoomSummaryResponse{
 		RoomCode:    h.code,
 		Status:      h.status,

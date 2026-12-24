@@ -1,9 +1,20 @@
 package avalon
 
 import (
+	crand "crypto/rand"
+	"encoding/binary"
 	"fmt"
 	"math/rand"
+	"time"
 )
+
+func newCryptoSeededRand() *rand.Rand {
+	var b [8]byte
+	if _, err := crand.Read(b[:]); err == nil {
+		return rand.New(rand.NewSource(int64(binary.LittleEndian.Uint64(b[:]))))
+	}
+	return rand.New(rand.NewSource(time.Now().UnixNano()))
+}
 
 type Faction string
 
@@ -285,6 +296,9 @@ func NormalizeAndValidateConfig(n int, cfg GameConfig) (GameConfig, BoardRule, e
 		if count < 0 {
 			return GameConfig{}, BoardRule{}, fmt.Errorf("角色 %s 数量不能为负数", GetRoleInfo(roleID).Name)
 		}
+		if roleID != RoleLoyalServant && roleID != RoleMinion && count > 1 {
+			return GameConfig{}, BoardRule{}, fmt.Errorf("特殊角色 %s 最多只能配置 1 名", GetRoleInfo(roleID).Name)
+		}
 		normalizedCounts[roleID] = count
 		total += count
 		if GetRoleInfo(roleID).Faction == FactionGood {
@@ -329,7 +343,7 @@ func BuildRoleDeck(n int, cfg GameConfig) ([]RoleID, BoardRule, error) {
 		}
 	}
 
-	rng := rand.New(rand.NewSource(rand.Int63()))
+	rng := newCryptoSeededRand()
 	rng.Shuffle(len(deck), func(i, j int) {
 		deck[i], deck[j] = deck[j], deck[i]
 	})

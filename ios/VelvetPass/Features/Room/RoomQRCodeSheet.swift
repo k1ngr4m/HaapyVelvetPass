@@ -49,7 +49,7 @@ struct RoomQRCodeSheet: View {
                                 .padding(14)
                                 .background(
                                     RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                        .fill(VPTheme.textPrimary)
+                                        .fill(Color.white)
                                 )
                         }
 

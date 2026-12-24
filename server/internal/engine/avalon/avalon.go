@@ -88,7 +88,10 @@ func (e *Engine) NewSession(roomCode string, players []protocol.PlayerInfo, rawC
 	cfg := DefaultConfigForCount(len(players))
 	if len(rawConfig) > 0 && string(rawConfig) != "null" {
 		var parsed GameConfig
-		if err := json.Unmarshal(rawConfig, &parsed); err == nil && !parsed.UseDefault {
+		if err := json.Unmarshal(rawConfig, &parsed); err != nil {
+			return nil, fmt.Errorf("阿瓦隆房间配置格式无效")
+		}
+		if !parsed.UseDefault {
 			cfg = parsed
 		}
 	}
@@ -107,7 +110,7 @@ func (e *Engine) NewSession(roomCode string, players []protocol.PlayerInfo, rawC
 	copy(copied, players)
 	sort.Slice(copied, func(i, j int) bool { return copied[i].Seat < copied[j].Seat })
 
-	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	rng := newCryptoSeededRand()
 	roles := make(map[string]RoleID, len(copied))
 	playerMap := make(map[string]protocol.PlayerInfo, len(copied))
 	for i, p := range copied {
@@ -250,6 +253,15 @@ func (s *Session) IsFinished() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.phase == PhaseGameOver
+}
+
+func (s *Session) SetHost(playerID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.players {
+		s.players[i].IsHost = (s.players[i].ID == playerID)
+		s.playerMap[s.players[i].ID] = s.players[i]
+	}
 }
 
 func (s *Session) currentLeader() protocol.PlayerInfo {

@@ -1,6 +1,8 @@
 package foolkiller
 
 import (
+	crand "crypto/rand"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"math/rand"
@@ -11,6 +13,14 @@ import (
 	"velvetpass/server/internal/engine"
 	"velvetpass/server/internal/protocol"
 )
+
+func newCryptoSeededRand() *rand.Rand {
+	var b [8]byte
+	if _, err := crand.Read(b[:]); err == nil {
+		return rand.New(rand.NewSource(int64(binary.LittleEndian.Uint64(b[:]))))
+	}
+	return rand.New(rand.NewSource(time.Now().UnixNano()))
+}
 
 const GameID = "fool_killer"
 
@@ -80,16 +90,17 @@ func (e *Engine) NewSession(roomCode string, players []protocol.PlayerInfo, rawC
 	cfg := DefaultConfigForCount(len(players))
 	if len(rawConfig) > 0 && string(rawConfig) != "null" {
 		var parsed GameConfig
-		if err := json.Unmarshal(rawConfig, &parsed); err == nil {
-			cfg = parsed
+		if err := json.Unmarshal(rawConfig, &parsed); err != nil {
+			return nil, fmt.Errorf("笨蛋杀手房间配置格式无效")
 		}
+		cfg = parsed
 	}
 	norm, err := NormalizeAndValidateConfig(len(players), cfg)
 	if err != nil {
 		return nil, err
 	}
 
-	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	rng := newCryptoSeededRand()
 	deck, err := BuildRoleDeck(len(players), norm, rng)
 	if err != nil {
 		return nil, err
@@ -231,6 +242,7 @@ type PlayerScopedState struct {
 	RoomCode         string         `json:"roomCode"`
 	Phase            string         `json:"phase"`
 	CurrentRound     int            `json:"currentRound"`
+	ServerNow        int64          `json:"serverNow"`
 	PhaseStartedAt   int64          `json:"phaseStartedAt"`
 	BriefingUnlockAt int64          `json:"briefingUnlockAt"`
 	WakeUpAt         int64          `json:"wakeUpAt,omitempty"`
@@ -306,6 +318,15 @@ func (s *Session) IsFinished() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.phase == PhaseGameOver
+}
+
+func (s *Session) SetHost(playerID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.players {
+		s.players[i].IsHost = (s.players[i].ID == playerID)
+		s.playerMap[s.players[i].ID] = s.players[i]
+	}
 }
 
 func (s *Session) nowMs() int64 {
@@ -938,6 +959,7 @@ func (s *Session) StateForPlayer(playerID string) (json.RawMessage, error) {
 		RoomCode:         s.roomCode,
 		Phase:            s.phase,
 		CurrentRound:     s.currentRound,
+		ServerNow:        s.nowMs(),
 		PhaseStartedAt:   s.phaseStartedAt,
 		BriefingUnlockAt: s.briefingUnlockAt,
 		WakeUpAt:         s.wakeUpAt,

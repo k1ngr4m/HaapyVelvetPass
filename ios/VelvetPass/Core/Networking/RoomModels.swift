@@ -53,7 +53,9 @@ struct AnyCodableRaw: Codable, Equatable {
     init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
         let jsonObject = try container.decode(JSONValue.self)
-        self.data = try JSONEncoder().encode(jsonObject)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        self.data = try encoder.encode(jsonObject)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -253,6 +255,10 @@ struct RoomSummaryResponse: Codable {
     let gameMeta: ServerGameMeta
     let playerCount: Int
     let maxPlayers: Int
+}
+
+struct RoomClosedPayload: Codable {
+    let reason: String
 }
 
 struct APIErrorResponse: Codable {

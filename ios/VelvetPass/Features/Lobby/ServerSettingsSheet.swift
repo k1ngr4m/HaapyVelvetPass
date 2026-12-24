@@ -7,6 +7,7 @@ struct ServerSettingsSheet: View {
 
     @State private var hostText: String = ""
     @State private var portText: String = ""
+    @State private var validationError: String? = nil
 
     var body: some View {
         ZStack {
@@ -79,19 +80,37 @@ struct ServerSettingsSheet: View {
 
                 HStack(spacing: 12) {
                     VPSecondaryButton(title: "恢复默认", systemImage: "arrow.counterclockwise") {
+                        validationError = nil
                         config.resetToDefault()
                         hostText = config.serverHost
                         portText = "\(config.serverPort)"
                         Task { await session.refreshServerHealth() }
                     }
                     VPPrimaryButton(title: "保存并测速", systemImage: "antenna.radiowaves.left.and.right") {
-                        let trimmed = hostText.trimmingCharacters(in: .whitespacesAndNewlines)
-                        if !trimmed.isEmpty { config.serverHost = trimmed }
-                        if let port = Int(portText.trimmingCharacters(in: .whitespacesAndNewlines)), port > 0 {
-                            config.serverPort = port
+                        guard let sanitizedHost = AppConfig.sanitizeHost(hostText) else {
+                            validationError = "请输入有效的服务器域名或 IP 地址（无需包含路径或空格）"
+                            VPHaptics.warning()
+                            return
                         }
+                        guard let port = Int(portText.trimmingCharacters(in: .whitespacesAndNewlines)),
+                              AppConfig.isValidPort(port) else {
+                            validationError = "端口需在 1–65535 之间"
+                            VPHaptics.warning()
+                            return
+                        }
+                        validationError = nil
+                        hostText = sanitizedHost
+                        config.serverHost = sanitizedHost
+                        config.serverPort = port
                         Task { await session.refreshServerHealth() }
                     }
+                }
+
+                if let validationError {
+                    Text(validationError)
+                        .font(VPTypography.caption(12, weight: .medium))
+                        .foregroundColor(VPTheme.accentEvil)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
                 Spacer()

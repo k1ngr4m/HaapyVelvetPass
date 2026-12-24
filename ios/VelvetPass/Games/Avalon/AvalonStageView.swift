@@ -5,12 +5,14 @@ struct AvalonStageView: View {
     let profile: PlayerProfile
 
     @StateObject private var voiceGod = AvalonVoiceGod()
-    @State private var isHoldingReveal = false
+    @GestureState private var isHoldingReveal = false
     @State private var showIdentitySheet = false
     @State private var selectedTeamIds: Set<String> = []
     @State private var selectedTargetId: String? = nil
     @State private var showHistorySheet = false
     @State private var showRulesSheet = false
+    @State private var showReturnLobbyConfirm = false
+    @State private var showLeaveRoomConfirm = false
 
     private var state: AvalonGameState? {
         guard let data = session.rawGameState else { return nil }
@@ -66,6 +68,24 @@ struct AvalonStageView: View {
                 }
                 .sheet(isPresented: $showRulesSheet) {
                     GameRulesSheet(gameId: "avalon", gameName: "阿瓦隆")
+                }
+                .alert("结束当前对局并返回大厅？", isPresented: $showReturnLobbyConfirm) {
+                    Button("取消", role: .cancel) {}
+                    Button("返回大厅", role: .destructive) {
+                        VPHaptics.warning()
+                        session.returnToLobby()
+                    }
+                } message: {
+                    Text("所有玩家都将回到房间等待界面，当前对局进度不会保留。")
+                }
+                .alert("离开当前房间？", isPresented: $showLeaveRoomConfirm) {
+                    Button("取消", role: .cancel) {}
+                    Button("离开房间", role: .destructive) {
+                        VPHaptics.light()
+                        session.leaveRoom()
+                    }
+                } message: {
+                    Text("离开后将断开与本局房间的连接，你仍可通过房间码重新加入。")
                 }
             } else {
                 VStack(spacing: 14) {
@@ -145,10 +165,21 @@ struct AvalonStageView: View {
 
             if isHost {
                 Button {
-                    VPHaptics.warning()
-                    session.returnToLobby()
+                    VPHaptics.light()
+                    showReturnLobbyConfirm = true
                 } label: {
                     Image(systemName: "arrow.uturn.backward")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(VPTheme.textSecondary)
+                        .frame(width: 34, height: 34)
+                        .background(Circle().fill(VPTheme.bgElevated))
+                }
+            } else {
+                Button {
+                    VPHaptics.light()
+                    showLeaveRoomConfirm = true
+                } label: {
+                    Image(systemName: "rectangle.portrait.and.arrow.right")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(VPTheme.textSecondary)
                         .frame(width: 34, height: 34)
@@ -199,11 +230,11 @@ struct AvalonStageView: View {
                                 if quest.status == "success" {
                                     Image(systemName: "checkmark")
                                         .font(.system(size: 16, weight: .bold))
-                                        .foregroundColor(VPTheme.textPrimary)
+                                        .foregroundColor(VPTheme.onAccentText)
                                 } else if quest.status == "fail" {
                                     Image(systemName: "xmark")
                                         .font(.system(size: 16, weight: .bold))
-                                        .foregroundColor(VPTheme.textPrimary)
+                                        .foregroundColor(VPTheme.onAccentText)
                                 } else {
                                     Text("\(quest.teamSize)")
                                         .font(VPTypography.code(17, weight: .bold))
@@ -330,14 +361,11 @@ struct AvalonStageView: View {
                     roleRevealCard(state, revealed: isHoldingReveal)
                         .gesture(
                             DragGesture(minimumDistance: 0)
-                                .onChanged { _ in
-                                    if !isHoldingReveal {
+                                .updating($isHoldingReveal) { _, holding, _ in
+                                    if !holding {
                                         VPHaptics.medium()
-                                        isHoldingReveal = true
+                                        holding = true
                                     }
-                                }
-                                .onEnded { _ in
-                                    isHoldingReveal = false
                                 }
                         )
 
@@ -915,6 +943,11 @@ struct AvalonStageView: View {
             if isHost {
                 VPPrimaryButton(title: "返回房间大厅", systemImage: "arrow.uturn.backward") {
                     session.returnToLobby()
+                }
+            } else {
+                VPSecondaryButton(title: "离开房间", systemImage: "rectangle.portrait.and.arrow.right") {
+                    VPHaptics.light()
+                    session.leaveRoom()
                 }
             }
         }

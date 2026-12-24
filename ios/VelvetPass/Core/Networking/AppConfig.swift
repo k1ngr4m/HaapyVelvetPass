@@ -57,29 +57,68 @@ final class AppConfig: ObservableObject {
         didSet { UserDefaults.standard.set(serverPort, forKey: Self.portKey) }
     }
 
+    static func sanitizeHost(_ raw: String) -> String? {
+        var value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        for prefix in ["http://", "https://", "ws://", "wss://"] {
+            if value.lowercased().hasPrefix(prefix) {
+                value = String(value.dropFirst(prefix.count))
+                break
+            }
+        }
+        if let slashIdx = value.firstIndex(of: "/") {
+            value = String(value[..<slashIdx])
+        }
+        value = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty,
+              value.rangeOfCharacter(from: .whitespacesAndNewlines) == nil else {
+            return nil
+        }
+        var components = URLComponents()
+        components.scheme = "http"
+        components.host = value
+        components.port = defaultPort
+        guard components.url != nil else { return nil }
+        return value
+    }
+
+    static func isValidPort(_ port: Int) -> Bool {
+        (1...65535).contains(port)
+    }
+
     init() {
         let savedHost = UserDefaults.standard.string(forKey: Self.hostKey)
         let savedPort = UserDefaults.standard.integer(forKey: Self.portKey)
-        self.serverHost = (savedHost?.isEmpty == false) ? savedHost! : Self.defaultHost
-        self.serverPort = savedPort > 0 ? savedPort : Self.defaultPort
+        self.serverHost = savedHost.flatMap(Self.sanitizeHost) ?? Self.defaultHost
+        self.serverPort = Self.isValidPort(savedPort) ? savedPort : Self.defaultPort
     }
 
     var httpBaseURL: URL {
-        URL(string: "http://\(serverHost):\(serverPort)")!
+        var components = URLComponents()
+        components.scheme = "http"
+        components.host = serverHost
+        components.port = Self.isValidPort(serverPort) ? serverPort : Self.defaultPort
+        if let url = components.url {
+            return url
+        }
+        return URL(string: "http://\(Self.defaultHost):\(Self.defaultPort)")!
     }
 
     func webSocketURL(roomCode: String, profile: PlayerProfile) -> URL? {
         var components = URLComponents()
         components.scheme = "ws"
         components.host = serverHost
-        components.port = serverPort
+        components.port = Self.isValidPort(serverPort) ? serverPort : Self.defaultPort
         components.path = "/ws"
-        components.queryItems = [
+        var items = [
             URLQueryItem(name: "room", value: roomCode),
             URLQueryItem(name: "playerId", value: profile.id),
             URLQueryItem(name: "name", value: profile.nickname),
             URLQueryItem(name: "avatar", value: profile.avatarId)
         ]
+        if !profile.sessionToken.isEmpty {
+            items.append(URLQueryItem(name: "token", value: profile.sessionToken))
+        }
+        components.queryItems = items
         return components.url
     }
 

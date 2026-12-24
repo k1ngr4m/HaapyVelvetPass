@@ -5,6 +5,7 @@ struct PlayerProfile: Codable, Equatable {
     let id: String
     var nickname: String
     var avatarId: String
+    var sessionToken: String = ""
 
     var isConfigured: Bool {
         !nickname.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -18,6 +19,7 @@ final class PlayerProfileStore: ObservableObject {
         static let playerId = "vp.player.id"
         static let nickname = "vp.player.nickname"
         static let avatarId = "vp.player.avatarId"
+        static let sessionToken = "vp.player.sessionToken"
     }
 
     @Published private(set) var profile: PlayerProfile
@@ -32,9 +34,21 @@ final class PlayerProfileStore: ObservableObject {
             existingId = UUID().uuidString
             defaults.set(existingId, forKey: Keys.playerId)
         }
+        let existingToken: String
+        if let savedToken = defaults.string(forKey: Keys.sessionToken), !savedToken.isEmpty {
+            existingToken = savedToken
+        } else {
+            existingToken = UUID().uuidString
+            defaults.set(existingToken, forKey: Keys.sessionToken)
+        }
         let nickname = defaults.string(forKey: Keys.nickname) ?? ""
         let avatarId = defaults.string(forKey: Keys.avatarId) ?? "crown"
-        self.profile = PlayerProfile(id: existingId, nickname: nickname, avatarId: avatarId)
+        self.profile = PlayerProfile(
+            id: existingId,
+            nickname: nickname,
+            avatarId: avatarId,
+            sessionToken: existingToken
+        )
     }
 
     func update(nickname: String, avatarId: String) {

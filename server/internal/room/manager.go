@@ -15,6 +15,7 @@ import (
 // Unambiguous uppercase alphabet (omits 0, O, 1, I) for easy verbal & visual sharing.
 const codeAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 const roomCodeLength = 6
+const maxActiveRooms = 2000
 
 type Manager struct {
 	mu       sync.RWMutex
@@ -96,6 +97,10 @@ func (m *Manager) CreateRoomWithOptions(gameID, hostID string, opts CreateRoomOp
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
+	if len(m.rooms) >= maxActiveRooms {
+		return nil, fmt.Errorf("当前活跃房间数已达上限，请稍后再试")
+	}
+
 	code, err := m.generateUniqueCodeLocked()
 	if err != nil {
 		return nil, err
@@ -157,8 +162,7 @@ func (m *Manager) reapIdleRooms() {
 
 	m.mu.Lock()
 	for code, hub := range m.rooms {
-		summary := hub.Summary()
-		if summary.PlayerCount == 0 && now.Sub(hub.LastActive()) > m.idleTTL {
+		if hub.OnlineHumanCount() == 0 && now.Sub(hub.LastActive()) > m.idleTTL {
 			delete(m.rooms, code)
 			expired = append(expired, hub)
 		}

@@ -9,6 +9,7 @@ struct RoomWaitingView: View {
     @State private var copiedFeedback = false
     @State private var avalonConfig = AvalonGameConfig.recommended(for: 6)
     @State private var foolKillerConfig = FoolKillerGameConfig.recommended(for: 6)
+    @State private var lastSyncedConfigKey: String = ""
 
     private var room: RoomState? { session.roomState }
     private var isHost: Bool { session.isHost(profileId: profile.id) }
@@ -153,16 +154,23 @@ struct RoomWaitingView: View {
         }
     }
 
+    @ViewBuilder
     private var connectionPill: some View {
         switch session.connectionStatus {
         case .connected:
-            return VPStatusPill(text: "实时同步中", dotColor: VPTheme.accentEmerald)
+            VPStatusPill(text: "实时同步中", dotColor: VPTheme.accentEmerald)
         case .connecting, .reconnecting:
-            return VPStatusPill(text: "连接中...", dotColor: VPTheme.goldPrimary)
+            VPStatusPill(text: "连接中...", dotColor: VPTheme.goldPrimary)
         case .failed:
-            return VPStatusPill(text: "已断开", dotColor: VPTheme.accentEvil)
+            Button {
+                VPHaptics.light()
+                session.reconnectIfNeeded()
+            } label: {
+                VPStatusPill(text: "已断开 · 重连", dotColor: VPTheme.accentEvil)
+            }
+            .buttonStyle(.plain)
         case .idle:
-            return VPStatusPill(text: "未连接", dotColor: VPTheme.textTertiary)
+            VPStatusPill(text: "未连接", dotColor: VPTheme.textTertiary)
         }
     }
 
@@ -442,6 +450,10 @@ struct RoomWaitingView: View {
 
     private func syncConfigFromRoom() {
         guard let room else { return }
+        let configKey = "\(room.gameId)|\(room.maxPlayers)|\(room.gameConfig?.data.base64EncodedString() ?? "")"
+        guard configKey != lastSyncedConfigKey else { return }
+        lastSyncedConfigKey = configKey
+
         if room.gameId == "avalon" {
             if let decoded = room.decodedAvalonConfig {
                 avalonConfig = decoded

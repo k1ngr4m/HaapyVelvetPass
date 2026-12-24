@@ -361,3 +361,75 @@ func TestRematchAfterGameOver(t *testing.T) {
 		t.Fatalf("expected offline player p3 to be dropped on rematch (playerCount=2), got: %s", payload)
 	}
 }
+
+func TestSecurityAndLifecycleFixes(t *testing.T) {
+	reg := engine.NewRegistry()
+	reg.Register(avalon.NewEngine())
+	mgr := NewManager(reg, 20*time.Millisecond)
+	defer mgr.Shutdown()
+
+	// 1. Create an 8-player Avalon room (auto-populates 8-player gameConfig).
+	hub, err := mgr.CreateRoomWithOptions(avalon.GameID, "p1", CreateRoomOptions{
+		MaxPlayers: 8,
+	})
+	if err != nil {
+		t.Fatalf("CreateRoomWithOptions failed: %v", err)
+	}
+
+	// 2. Token-protected join prevents impersonation by another client.
+	s1 := newMockSink()
+	s2 := newMockSink()
+	if err := hub.JoinWithToken("p1", "房主", "crown", "secret-p1", s1); err != nil {
+		t.Fatalf("p1 join failed: %v", err)
+	}
+	if err := hub.JoinWithToken("p1", "冒充者", "crown", "wrong-token", newMockSink()); err == nil {
+		t.Fatalf("expected wrong token to be rejected on reconnect")
+	}
+	if err := hub.JoinWithToken("p2", "玩家2", "owl", "secret-p2", s2); err != nil {
+		t.Fatalf("p2 join failed: %v", err)
+	}
+
+	// 3. Start Avalon with 5 seated players (2 humans + 3 bots) in an 8-player room.
+	readyEnv, _ := protocol.NewEnvelope(protocol.TypePlayerReady, protocol.PlayerReadyPayload{Ready: true})
+	hub.HandleMessage("p2", readyEnv)
+	botAddEnv, _ := protocol.NewEnvelope(protocol.TypeBotAdd, protocol.BotAddPayload{Count: 3})
+	hub.HandleMessage("p1", botAddEnv)
+	startEnv, _ := protocol.NewEnvelope(protocol.TypeGameStart, protocol.GameStartPayload{})
+	hub.HandleMessage("p1", startEnv)
+
+	if _, ok := s2.waitForType(protocol.TypeGameState, 2*time.Second); !ok {
+		t.Fatalf("expected avalon game.state to start cleanly with 5 players in 8-player room")
+	}
+
+	// 4. Kick mid-game must be rejected.
+	kickEnv, _ := protocol.NewEnvelope(protocol.TypePlayerKick, protocol.PlayerKickPayload{TargetPlayerID: "p2"})
+	hub.HandleMessage("p1", kickEnv)
+	errEnv, ok := s1.waitForType(protocol.TypeError, 2*time.Second)
+	if !ok || !strings.Contains(string(errEnv.Payload), `"invalid_state"`) {
+		t.Fatalf("expected invalid_state on mid-game kick, got ok=%v payload=%s", ok, string(errEnv.Payload))
+	}
+
+	// 5. Original host disconnects mid-game -> p2 becomes host and can execute host-only night.finish.
+	hub.Leave("p1", s1)
+	time.Sleep(60 * time.Millisecond)
+
+	finishNightEnv, _ := protocol.NewEnvelope(protocol.TypeGameAction, protocol.GameActionPayload{Action: "night.finish"})
+	hub.HandleMessage("p2", finishNightEnv)
+	time.Sleep(60 * time.Millisecond)
+
+	gameEnv, ok := s2.lastOfType(protocol.TypeGameState)
+	if !ok || !strings.Contains(string(gameEnv.Payload), `"phase":"team_proposal"`) {
+		t.Fatalf("expected transferred host p2 to advance night.finish, got ok=%v payload=%s", ok, string(gameEnv.Payload))
+	}
+
+	// 6. All humans disconnect during StatusPlaying -> room becomes reapable after idleTTL.
+	hub.Leave("p2", s2)
+	time.Sleep(50 * time.Millisecond)
+	if hub.OnlineHumanCount() != 0 {
+		t.Fatalf("expected OnlineHumanCount=0, got %d", hub.OnlineHumanCount())
+	}
+	mgr.reapIdleRooms()
+	if _, exists := mgr.GetRoom(hub.Code()); exists {
+		t.Fatalf("expected abandoned StatusPlaying room to be reaped")
+	}
+}

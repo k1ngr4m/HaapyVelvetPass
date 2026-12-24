@@ -28,9 +28,11 @@ var upgrader = websocket.Upgrader{
 }
 
 type wsClient struct {
-	conn      *websocket.Conn
-	sendCh    chan []byte
-	closeOnce sync.Once
+	conn        *websocket.Conn
+	sendCh      chan []byte
+	mu          sync.RWMutex
+	closed      bool
+	pumpStarted bool
 }
 
 func newWSClient(conn *websocket.Conn) *wsClient {
@@ -41,6 +43,11 @@ func newWSClient(conn *websocket.Conn) *wsClient {
 }
 
 func (c *wsClient) Send(data []byte) bool {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	if c.closed {
+		return false
+	}
 	select {
 	case c.sendCh <- data:
 		return true
@@ -50,10 +57,31 @@ func (c *wsClient) Send(data []byte) bool {
 }
 
 func (c *wsClient) Close() {
-	c.closeOnce.Do(func() {
-		close(c.sendCh)
+	c.mu.Lock()
+	if c.closed {
+		c.mu.Unlock()
+		return
+	}
+	c.closed = true
+	close(c.sendCh)
+	shouldCloseConn := !c.pumpStarted
+	c.mu.Unlock()
+
+	if shouldCloseConn {
 		_ = c.conn.Close()
-	})
+	}
+}
+
+func (c *wsClient) startWritePump() {
+	c.mu.Lock()
+	if c.closed {
+		c.mu.Unlock()
+		_ = c.conn.Close()
+		return
+	}
+	c.pumpStarted = true
+	c.mu.Unlock()
+	go c.writePump()
 }
 
 func (s *Server) handleWebSocket(w http.ResponseWriter, r *http.Request) {
@@ -62,6 +90,7 @@ func (s *Server) handleWebSocket(w http.ResponseWriter, r *http.Request) {
 	playerID := q.Get("playerId")
 	nickname := q.Get("name")
 	avatarID := q.Get("avatar")
+	token := q.Get("token")
 
 	if roomCode == "" || playerID == "" {
 		writeJSONError(w, http.StatusBadRequest, "missing room or playerId query parameter")
@@ -81,7 +110,7 @@ func (s *Server) handleWebSocket(w http.ResponseWriter, r *http.Request) {
 	}
 
 	client := newWSClient(conn)
-	if err := hub.Join(playerID, nickname, avatarID, client); err != nil {
+	if err := hub.JoinWithToken(playerID, nickname, avatarID, token, client); err != nil {
 		env, _ := protocol.NewEnvelope(protocol.TypeError, protocol.ErrorPayload{
 			Code:    "join_failed",
 			Message: err.Error(),
@@ -94,7 +123,7 @@ func (s *Server) handleWebSocket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	go client.writePump()
+	client.startWritePump()
 
 	// Read pump runs on the current goroutine.
 	defer func() {
@@ -128,6 +157,7 @@ func (c *wsClient) writePump() {
 	defer func() {
 		ticker.Stop()
 		c.Close()
+		_ = c.conn.Close()
 	}()
 
 	for {

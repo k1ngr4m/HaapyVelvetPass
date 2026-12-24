@@ -27,6 +27,12 @@ type FinishAwareSession interface {
 	IsFinished() bool
 }
 
+// HostAwareSession is an optional interface implemented by games that need
+// to stay in sync when room host ownership transfers mid-game.
+type HostAwareSession interface {
+	SetHost(playerID string)
+}
+
 // GameEngine is the plugin interface every tabletop game implements on the server.
 type GameEngine interface {
 	ID() string

@@ -22,8 +22,15 @@ struct FoolKillerStageView: View {
 
     @State private var localSuspectId: String? = nil // Local-only cover note for civilians/boss
     @State private var nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
+    @State private var clockOffsetMs: Int64 = 0
+    @State private var showReturnLobbyConfirm = false
+    @State private var showLeaveRoomConfirm = false
 
     private let timer = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
+
+    private var adjustedNowMs: Int64 {
+        nowMs + clockOffsetMs
+    }
 
     private var state: FoolKillerGameState? {
         guard let data = session.rawGameState else { return nil }
@@ -74,17 +81,38 @@ struct FoolKillerStageView: View {
                     }
                 }
                 .onAppear {
-                    nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+                    let localNow = Int64(Date().timeIntervalSince1970 * 1000)
+                    nowMs = localNow
+                    if let serverNow = state.serverNow {
+                        clockOffsetMs = serverNow - localNow
+                    }
                     voiceGod.handleCue(state.voiceCue)
+                }
+                .onChange(of: state.serverNow) { newServerNow in
+                    if let serverNow = newServerNow {
+                        let localNow = Int64(Date().timeIntervalSince1970 * 1000)
+                        nowMs = localNow
+                        clockOffsetMs = serverNow - localNow
+                    }
                 }
                 .onChange(of: state.voiceCue.id) { _ in
                     voiceGod.handleCue(state.voiceCue)
                 }
-                .onChange(of: state.phase) { _ in
+                .onChange(of: state.phase) { newPhase in
                     selectedMissionTargetId = nil
                     pendingShootTarget = nil
                     selectedBossPickId = nil
                     selectedVoteTargetId = nil
+                    if newPhase == "briefing" {
+                        localSuspectId = nil
+                        revealSecretCard = false
+                    }
+                }
+                .onChange(of: state.phaseStartedAt) { _ in
+                    if state.phase == "briefing" {
+                        localSuspectId = nil
+                        revealSecretCard = false
+                    }
                 }
                 .onReceive(timer) { date in
                     nowMs = Int64(Date().timeIntervalSince1970 * 1000)
@@ -113,6 +141,24 @@ struct FoolKillerStageView: View {
                     }
                 } message: { target in
                     Text("确认向 \(target.seat)号 \(target.nickname) 开枪吗？\n杀错将浪费 1 发子弹且好人不出局；误杀老板将直接判好人获胜！")
+                }
+                .alert("结束当前对局并返回大厅？", isPresented: $showReturnLobbyConfirm) {
+                    Button("取消", role: .cancel) {}
+                    Button("返回大厅", role: .destructive) {
+                        VPHaptics.warning()
+                        session.returnToLobby()
+                    }
+                } message: {
+                    Text("所有玩家都将回到房间等待界面，当前对局进度不会保留。")
+                }
+                .alert("离开当前房间？", isPresented: $showLeaveRoomConfirm) {
+                    Button("取消", role: .cancel) {}
+                    Button("离开房间", role: .destructive) {
+                        VPHaptics.light()
+                        session.leaveRoom()
+                    }
+                } message: {
+                    Text("离开后将断开与本局房间的连接，你仍可通过房间码重新加入。")
                 }
                 .alert("确认提交最终投票？", isPresented: $showVoteConfirmAlert) {
                     Button("取消", role: .cancel) {}
@@ -185,9 +231,22 @@ struct FoolKillerStageView: View {
                     .background(Circle().fill(VPTheme.bgElevated))
             }
 
+            if isHost {
+                Button {
+                    VPHaptics.light()
+                    showReturnLobbyConfirm = true
+                } label: {
+                    Image(systemName: "arrow.uturn.backward")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(VPTheme.textSecondary)
+                        .frame(width: 34, height: 34)
+                        .background(Circle().fill(VPTheme.bgElevated))
+                }
+            }
+
             Button {
                 VPHaptics.light()
-                session.leaveRoom()
+                showLeaveRoomConfirm = true
             } label: {
                 Image(systemName: "rectangle.portrait.and.arrow.right")
                     .font(.system(size: 13, weight: .semibold))
@@ -338,7 +397,7 @@ struct FoolKillerStageView: View {
     private func briefingView(_ state: FoolKillerGameState) -> some View {
         let priv = state.myPrivate
         let isConfirmed = state.briefingReadyIds.contains(profile.id)
-        let lockRemainMs = max(0, state.briefingUnlockAt - nowMs)
+        let lockRemainMs = max(0, state.briefingUnlockAt - adjustedNowMs)
         let lockRemainSec = Int((lockRemainMs + 999) / 1000)
         let isLocked = lockRemainMs > 0
 
@@ -435,7 +494,7 @@ struct FoolKillerStageView: View {
         let priv = state.myPrivate
         let meAlive = meStatus(state)?.alive ?? false
         let aliveOthers = state.players.filter { $0.alive && $0.id != profile.id }
-        let isWakingUp = (state.wakeUpAt ?? 0) > nowMs
+        let isWakingUp = (state.wakeUpAt ?? 0) > adjustedNowMs
 
         return VStack(spacing: 16) {
             if isWakingUp {
@@ -867,9 +926,20 @@ struct FoolKillerStageView: View {
             }
 
             if isHost {
-                VPPrimaryButton(title: "再来一局", systemImage: "arrow.counterclockwise") {
-                    VPHaptics.medium()
-                    session.startGame(config: state.config, allowPreviewMode: false)
+                VStack(spacing: 10) {
+                    VPPrimaryButton(title: "再来一局", systemImage: "arrow.counterclockwise") {
+                        VPHaptics.medium()
+                        session.startGame(config: state.config, allowPreviewMode: false)
+                    }
+                    VPSecondaryButton(title: "返回房间大厅", systemImage: "arrow.uturn.backward") {
+                        VPHaptics.light()
+                        session.returnToLobby()
+                    }
+                }
+            } else {
+                VPSecondaryButton(title: "离开房间", systemImage: "rectangle.portrait.and.arrow.right") {
+                    VPHaptics.light()
+                    session.leaveRoom()
                 }
             }
         }

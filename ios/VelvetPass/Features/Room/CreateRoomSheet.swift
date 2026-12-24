@@ -132,7 +132,14 @@ struct CreateRoomSheet: View {
                     .padding(.bottom, 20)
                 }
 
-                VStack(spacing: 0) {
+                VStack(spacing: 8) {
+                    if let error = session.toastError {
+                        Text(error)
+                            .font(VPTypography.caption(12, weight: .medium))
+                            .foregroundColor(VPTheme.accentEvil)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+
                     VPPrimaryButton(
                         title: createButtonTitle,
                         systemImage: "sparkles",

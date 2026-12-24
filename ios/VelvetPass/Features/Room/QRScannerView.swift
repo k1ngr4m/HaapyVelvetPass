@@ -111,22 +111,51 @@ private final class QRScannerController: UIViewController, AVCaptureMetadataOutp
         super.viewDidLoad()
         view.backgroundColor = .black
 
+        let status = AVCaptureDevice.authorizationStatus(for: .video)
+        switch status {
+        case .authorized:
+            configureSession()
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
+                DispatchQueue.main.async {
+                    guard let self else { return }
+                    if granted {
+                        self.configureSession()
+                    } else {
+                        self.onFailure?("请在系统设置中允许过牌访问相机")
+                    }
+                }
+            }
+        default:
+            DispatchQueue.main.async { [weak self] in
+                self?.onFailure?("请在系统设置中允许过牌访问相机")
+            }
+        }
+    }
+
+    private func configureSession() {
         guard let device = AVCaptureDevice.default(for: .video) else {
-            onFailure?("当前设备无可用相机（模拟器请直接输入 6 位房间号）")
+            DispatchQueue.main.async { [weak self] in
+                self?.onFailure?("当前设备无可用相机（模拟器请直接输入 6 位房间号）")
+            }
             return
         }
 
         do {
             let input = try AVCaptureDeviceInput(device: device)
             guard session.canAddInput(input) else {
-                onFailure?("无法初始化相机输入")
+                DispatchQueue.main.async { [weak self] in
+                    self?.onFailure?("无法初始化相机输入")
+                }
                 return
             }
             session.addInput(input)
 
             let output = AVCaptureMetadataOutput()
             guard session.canAddOutput(output) else {
-                onFailure?("无法初始化二维码识别模块")
+                DispatchQueue.main.async { [weak self] in
+                    self?.onFailure?("无法初始化二维码识别模块")
+                }
                 return
             }
             session.addOutput(output)
@@ -143,7 +172,9 @@ private final class QRScannerController: UIViewController, AVCaptureMetadataOutp
                 self.session.startRunning()
             }
         } catch {
-            onFailure?("请在系统设置中允许过牌访问相机")
+            DispatchQueue.main.async { [weak self] in
+                self?.onFailure?("请在系统设置中允许过牌访问相机")
+            }
         }
     }
 
@@ -167,7 +198,9 @@ private final class QRScannerController: UIViewController, AVCaptureMetadataOutp
               let value = obj.stringValue,
               !value.isEmpty else { return }
         didDeliver = true
-        session.stopRunning()
+        DispatchQueue.global(qos: .userInitiated).async {
+            self.session.stopRunning()
+        }
         onCode?(value)
     }
 }

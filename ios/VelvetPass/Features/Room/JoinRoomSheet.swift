@@ -99,6 +99,13 @@ struct JoinRoomSheet: View {
 
                 Spacer()
 
+                if let error = session.toastError {
+                    Text(error)
+                        .font(VPTypography.caption(12, weight: .medium))
+                        .foregroundColor(VPTheme.accentEvil)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
                 VPPrimaryButton(
                     title: "进入房间",
                     systemImage: "arrow.right.circle.fill",
