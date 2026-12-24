@@ -28,7 +28,7 @@ export function AvalonStageView({
   profile: PlayerProfile
   isHost: boolean
 }) {
-  const voiceGod = useVoiceGod()
+  const voiceGod = useVoiceGod(state?.roomCode)
   const [isHoldingReveal, setIsHoldingReveal] = useState(false)
   const [showIdentityModal, setShowIdentityModal] = useState(false)
   const [showHistoryModal, setShowHistoryModal] = useState(false)
@@ -219,7 +219,7 @@ export function AvalonStageView({
                 <VPSecondaryButton
                   title='重播夜晚语音'
                   icon='♫'
-                  onClick={() => voiceGod.replay(state.nightScript || [])}
+                  onClick={() => voiceGod.replay(state.nightScript || [], 1)}
                 />
               </View>
               <View className='phase-btn-col'>

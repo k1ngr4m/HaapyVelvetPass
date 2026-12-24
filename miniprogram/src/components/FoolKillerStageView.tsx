@@ -43,7 +43,7 @@ export function FoolKillerStageView({
   profile: PlayerProfile
   isHost: boolean
 }) {
-  const voiceGod = useVoiceGod()
+  const voiceGod = useVoiceGod(state?.roomCode)
   const [revealSecret, setRevealSecret] = useState(false)
   const [showIdentityModal, setShowIdentityModal] = useState(false)
   const [showHistoryModal, setShowHistoryModal] = useState(false)
@@ -382,7 +382,7 @@ export function FoolKillerStageView({
             const seq = state.voiceCue.sequence?.length
               ? state.voiceCue.sequence
               : [state.voiceCue.text]
-            voiceGod.replay(seq)
+            voiceGod.replay(seq, state.voiceCue.id)
           }}
         >
           <Text className='fk-voice-banner__replay-text'>重播</Text>

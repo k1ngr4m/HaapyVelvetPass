@@ -59,6 +59,9 @@ type Hub struct {
 	gameConfigCache  json.RawMessage
 	onlineHumanCount int
 	lastActive       time.Time
+	voiceCueMap      map[int][]string
+	voiceCueOrder    []int
+	onNewVoiceCue    func([]string)
 
 	status           string
 	hostID           string
@@ -86,6 +89,7 @@ type HubOptions struct {
 	MaxPlayers       int
 	CustomMaxPlayers bool
 	GameConfig       json.RawMessage
+	OnNewVoiceCue    func([]string)
 }
 
 func NewHub(code string, gameEngine engine.GameEngine, registry *engine.Registry, initialHostID string) *Hub {
@@ -110,6 +114,8 @@ func NewHubWithOptions(code string, gameEngine engine.GameEngine, registry *engi
 		customMaxPlayers: opts.CustomMaxPlayers,
 		gameConfig:       opts.GameConfig,
 		gameConfigCache:  opts.GameConfig,
+		voiceCueMap:      make(map[int][]string),
+		onNewVoiceCue:    opts.OnNewVoiceCue,
 		players:          make(map[string]*playerSlot),
 		nextSeat:         1,
 		joinCh:           make(chan joinRequest, 16),
@@ -646,6 +652,7 @@ func (h *Hub) handleClientMessage(playerID string, env protocol.Envelope) {
 			h.ensureHost()
 		}
 		h.session = sess
+		h.resetVoiceCueCache()
 		h.status = StatusPlaying
 		h.updateSummaryCache()
 		h.broadcastRoomState()
@@ -657,6 +664,7 @@ func (h *Hub) handleClientMessage(playerID string, env protocol.Envelope) {
 			return
 		}
 		h.session = nil
+		h.resetVoiceCueCache()
 		h.status = StatusWaiting
 		for id, pl := range h.players {
 			if !pl.info.IsOnline && !pl.info.IsBot {
@@ -843,9 +851,67 @@ func (h *Hub) broadcastGameStates() {
 	if h.session == nil {
 		return
 	}
+	h.syncVoiceCueCache()
 	for _, slot := range h.players {
 		h.sendGameStateTo(slot)
 	}
+}
+
+func (h *Hub) resetVoiceCueCache() {
+	h.mu.Lock()
+	h.voiceCueMap = make(map[int][]string)
+	h.voiceCueOrder = nil
+	h.mu.Unlock()
+}
+
+func (h *Hub) syncVoiceCueCache() {
+	vcs, ok := h.session.(engine.VoiceCueSession)
+	if !ok {
+		return
+	}
+	cueID, lines := vcs.CurrentVoiceCue()
+	if cueID <= 0 || len(lines) == 0 {
+		return
+	}
+	isNew := false
+	h.mu.Lock()
+	if _, exists := h.voiceCueMap[cueID]; !exists {
+		isNew = true
+		cp := make([]string, len(lines))
+		copy(cp, lines)
+		h.voiceCueMap[cueID] = cp
+		h.voiceCueOrder = append(h.voiceCueOrder, cueID)
+		// Keep cueID == 1 (initial/night narration script) plus up to 16 recent cues for replay.
+		for len(h.voiceCueOrder) > 16 {
+			evictIdx := 0
+			if h.voiceCueOrder[0] == 1 && len(h.voiceCueOrder) > 1 {
+				evictIdx = 1
+			}
+			evictID := h.voiceCueOrder[evictIdx]
+			h.voiceCueOrder = append(h.voiceCueOrder[:evictIdx], h.voiceCueOrder[evictIdx+1:]...)
+			delete(h.voiceCueMap, evictID)
+		}
+	}
+	cb := h.onNewVoiceCue
+	h.mu.Unlock()
+
+	if isNew && cb != nil {
+		cb(lines)
+	}
+}
+
+// VoiceCueLine returns the exact server-generated speech line for a room's cueID and lineIndex.
+func (h *Hub) VoiceCueLine(cueID, lineIndex int) (string, bool) {
+	if cueID <= 0 || lineIndex < 0 {
+		return "", false
+	}
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	lines, ok := h.voiceCueMap[cueID]
+	if !ok || lineIndex >= len(lines) {
+		return "", false
+	}
+	return lines[lineIndex], true
 }
 
 func (h *Hub) sendGameStateTo(slot *playerSlot) {

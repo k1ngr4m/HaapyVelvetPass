@@ -8,6 +8,8 @@ Type=simple
 User=ubuntu
 WorkingDirectory=/opt/velvetpass
 Environment=PORT=18421
+Environment=TTS_CACHE_DIR=/opt/velvetpass/tts-cache
+EnvironmentFile=-/opt/velvetpass/.env
 ExecStart=/opt/velvetpass/velvetpass-server
 Restart=always
 RestartSec=3

@@ -2,19 +2,24 @@ package transport
 
 import (
 	"encoding/json"
+	"errors"
+	"log"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
 	"velvetpass/server/internal/engine"
 	"velvetpass/server/internal/protocol"
 	"velvetpass/server/internal/room"
+	"velvetpass/server/internal/tts"
 	"velvetpass/server/internal/version"
 )
 
 type Server struct {
 	manager  *room.Manager
 	registry *engine.Registry
+	tts      *tts.Service
 	mux      *http.ServeMux
 	started  time.Time
 }
@@ -28,6 +33,10 @@ func NewServer(manager *room.Manager, registry *engine.Registry) *Server {
 	}
 	s.routes()
 	return s
+}
+
+func (s *Server) SetTTS(svc *tts.Service) {
+	s.tts = svc
 }
 
 func (s *Server) Handler() http.Handler {
@@ -47,6 +56,13 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
+	ttsEnabled := s.tts != nil && s.tts.Enabled()
+	ttsModel := ""
+	ttsVoice := ""
+	if s.tts != nil {
+		ttsModel = s.tts.Model()
+		ttsVoice = s.tts.VoiceID()
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"status":      "ok",
 		"service":     "velvetpass-server",
@@ -56,6 +72,9 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 		"activeRooms": s.manager.ActiveRoomCount(),
 		"uptimeSec":   int64(time.Since(s.started).Seconds()),
 		"games":       s.registry.ListMeta(),
+		"ttsEnabled":  ttsEnabled,
+		"ttsModel":    ttsModel,
+		"ttsVoice":    ttsVoice,
 	})
 }
 
@@ -103,10 +122,20 @@ func (s *Server) handleGetRoom(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
-	code := strings.TrimPrefix(r.URL.Path, "/api/v1/rooms/")
-	code = strings.Trim(code, "/")
-	if code == "" {
+	rest := strings.TrimPrefix(r.URL.Path, "/api/v1/rooms/")
+	rest = strings.Trim(rest, "/")
+	if rest == "" {
 		writeJSONError(w, http.StatusBadRequest, "missing room code")
+		return
+	}
+	parts := strings.Split(rest, "/")
+	code := parts[0]
+	if len(parts) == 2 && parts[1] == "tts" {
+		s.handleRoomTTS(w, r, code)
+		return
+	}
+	if len(parts) != 1 {
+		writeJSONError(w, http.StatusNotFound, "not found")
 		return
 	}
 	hub, ok := s.manager.GetRoom(code)
@@ -115,6 +144,54 @@ func (s *Server) handleGetRoom(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, hub.Summary())
+}
+
+func (s *Server) handleRoomTTS(w http.ResponseWriter, r *http.Request, code string) {
+	if s.tts == nil || !s.tts.Enabled() {
+		writeJSONError(w, http.StatusServiceUnavailable, "tts not configured")
+		return
+	}
+	hub, ok := s.manager.GetRoom(code)
+	if !ok {
+		writeJSONError(w, http.StatusNotFound, "房间不存在或已解散")
+		return
+	}
+	cueID, err := strconv.Atoi(r.URL.Query().Get("cue"))
+	if err != nil || cueID <= 0 {
+		writeJSONError(w, http.StatusBadRequest, "invalid cue parameter")
+		return
+	}
+	lineIdx := 0
+	if rawLine := r.URL.Query().Get("line"); rawLine != "" {
+		parsedLine, err := strconv.Atoi(rawLine)
+		if err != nil || parsedLine < 0 {
+			writeJSONError(w, http.StatusBadRequest, "invalid line parameter")
+			return
+		}
+		lineIdx = parsedLine
+	}
+	line, ok := hub.VoiceCueLine(cueID, lineIdx)
+	if !ok {
+		writeJSONError(w, http.StatusNotFound, "voice cue line not found")
+		return
+	}
+
+	audio, err := s.tts.Synthesize(r.Context(), line)
+	if err != nil {
+		if errors.Is(err, tts.ErrDisabled) {
+			writeJSONError(w, http.StatusServiceUnavailable, "tts not configured")
+			return
+		}
+		log.Printf("[tts] synthesize error (room=%s cue=%d line=%d): %v", code, cueID, lineIdx, err)
+		writeJSONError(w, http.StatusBadGateway, "tts synthesis failed")
+		return
+	}
+
+	w.Header().Set("Content-Type", "audio/mpeg")
+	w.Header().Set("Content-Length", strconv.Itoa(len(audio)))
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(audio)
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

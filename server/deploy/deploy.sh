@@ -28,7 +28,21 @@ echo "==> Build metadata: commit=${GIT_COMMIT}, built=${BUILD_TIME}${VERSION:+, 
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="$LDFLAGS" -o build/velvetpass-server ./cmd/server
 
 echo "==> Preparing remote directory on $REMOTE_HOST..."
-ssh "$REMOTE_HOST" "sudo mkdir -p $REMOTE_DIR && sudo chown -R ubuntu:ubuntu $REMOTE_DIR"
+ssh "$REMOTE_HOST" "
+  sudo mkdir -p $REMOTE_DIR $REMOTE_DIR/tts-cache &&
+  sudo chown -R ubuntu:ubuntu $REMOTE_DIR &&
+  if [ ! -f $REMOTE_DIR/.env ]; then
+    cat <<'EOF' > $REMOTE_DIR/.env
+# MiniMax TTS configuration (fill MINIMAX_API_KEY and restart velvetpass.service)
+MINIMAX_API_KEY=
+MINIMAX_API_BASE=https://api.minimaxi.com
+MINIMAX_TTS_MODEL=speech-2.8-turbo
+MINIMAX_TTS_VOICE_ID=Chinese (Mandarin)_Humorous_Elder
+TTS_CACHE_DIR=/opt/velvetpass/tts-cache
+EOF
+    chmod 600 $REMOTE_DIR/.env
+  fi
+"
 
 echo "==> Uploading binary and systemd service..."
 scp build/velvetpass-server "$REMOTE_HOST:$REMOTE_DIR/velvetpass-server.new"

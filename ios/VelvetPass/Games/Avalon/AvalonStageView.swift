@@ -49,9 +49,11 @@ struct AvalonStageView: View {
                     }
                 }
                 .onAppear {
+                    voiceGod.configure(baseURL: session.config.httpBaseURL, roomCode: state.roomCode)
                     voiceGod.handleCue(state.voiceCue)
                 }
                 .onChange(of: state.voiceCue.id) { _ in
+                    voiceGod.configure(baseURL: session.config.httpBaseURL, roomCode: state.roomCode)
                     voiceGod.handleCue(state.voiceCue)
                 }
                 .onChange(of: state.phase) { _ in
@@ -401,7 +403,8 @@ struct AvalonStageView: View {
 
                     HStack(spacing: 10) {
                         VPSecondaryButton(title: "重播夜晚语音", systemImage: "speaker.wave.2") {
-                            voiceGod.replay(state.nightScript)
+                            voiceGod.configure(baseURL: session.config.httpBaseURL, roomCode: state.roomCode)
+                            voiceGod.replay(state.nightScript, cueId: 1)
                         }
 
                         if !alreadyConfirmed {

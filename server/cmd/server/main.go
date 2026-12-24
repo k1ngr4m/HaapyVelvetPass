@@ -16,6 +16,7 @@ import (
 	"velvetpass/server/internal/engine/foolkiller"
 	"velvetpass/server/internal/room"
 	"velvetpass/server/internal/transport"
+	"velvetpass/server/internal/tts"
 	"velvetpass/server/internal/version"
 )
 
@@ -35,8 +36,20 @@ func main() {
 	registry.Register(avalon.NewEngine())
 	registry.Register(foolkiller.NewEngine())
 
+	ttsCfg := tts.ConfigFromEnv()
+	ttsSvc := tts.NewService(ttsCfg)
+	if ttsSvc.Enabled() {
+		log.Printf("MiniMax TTS enabled (model=%s, voice=%s, cacheDir=%s)", ttsSvc.Model(), ttsSvc.VoiceID(), ttsSvc.CacheDir())
+	} else {
+		log.Printf("MiniMax TTS disabled (set MINIMAX_API_KEY in /opt/velvetpass/.env to enable)")
+	}
+
 	manager := room.NewManager(registry, 10*time.Minute)
+	if ttsSvc.Enabled() {
+		manager.SetVoiceCueListener(ttsSvc.Prewarm)
+	}
 	srv := transport.NewServer(manager, registry)
+	srv.SetTTS(ttsSvc)
 
 	httpServer := &http.Server{
 		Addr:              ":" + port,

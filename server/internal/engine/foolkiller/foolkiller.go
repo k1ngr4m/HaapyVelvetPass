@@ -408,6 +408,23 @@ func (s *Session) setVoiceCue(text string, sequence []string) {
 	}
 }
 
+func (s *Session) CurrentVoiceCue() (int, []string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.voiceCue.ID <= 0 {
+		return 0, nil
+	}
+	if len(s.voiceCue.Sequence) > 0 {
+		out := make([]string, len(s.voiceCue.Sequence))
+		copy(out, s.voiceCue.Sequence)
+		return s.voiceCue.ID, out
+	}
+	if s.voiceCue.Text != "" {
+		return s.voiceCue.ID, []string{s.voiceCue.Text}
+	}
+	return 0, nil
+}
+
 func (s *Session) appendLog(entry string) {
 	s.historyLog = append(s.historyLog, entry)
 	if len(s.historyLog) > 60 {

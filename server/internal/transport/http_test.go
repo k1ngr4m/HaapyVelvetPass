@@ -10,6 +10,7 @@ import (
 	"velvetpass/server/internal/engine"
 	"velvetpass/server/internal/engine/avalon"
 	"velvetpass/server/internal/room"
+	"velvetpass/server/internal/tts"
 	"velvetpass/server/internal/version"
 )
 
@@ -70,5 +71,36 @@ func TestWSClientConcurrentSendAndCloseNoPanic(t *testing.T) {
 
 	if client.Send([]byte(`{"type":"pong"}`)) {
 		t.Fatalf("expected Send after Close to return false")
+	}
+}
+
+func TestHandleRoomTTSDisabledAndNotFound(t *testing.T) {
+	registry := engine.NewRegistry()
+	registry.Register(avalon.NewEngine())
+	manager := room.NewManager(registry, time.Minute)
+	defer manager.Shutdown()
+
+	hub, err := manager.CreateRoom(avalon.GameID, "host-1")
+	if err != nil {
+		t.Fatalf("create room: %v", err)
+	}
+
+	srv := NewServer(manager, registry)
+	// Without TTS configured -> 503
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/rooms/"+hub.Code()+"/tts?cue=1&line=0", nil)
+	rec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("expected 503 when tts disabled, got %d", rec.Code)
+	}
+
+	// With TTS configured but no game started yet -> 404 for unknown cue
+	svc := tts.NewService(tts.Config{APIKey: "fake", CacheDir: t.TempDir()})
+	srv.SetTTS(svc)
+	req2 := httptest.NewRequest(http.MethodGet, "/api/v1/rooms/"+hub.Code()+"/tts?cue=1&line=0", nil)
+	rec2 := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec2, req2)
+	if rec2.Code != http.StatusNotFound {
+		t.Fatalf("expected 404 when cue not found, got %d", rec2.Code)
 	}
 }

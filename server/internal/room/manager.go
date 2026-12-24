@@ -18,11 +18,18 @@ const roomCodeLength = 6
 const maxActiveRooms = 2000
 
 type Manager struct {
-	mu       sync.RWMutex
-	rooms    map[string]*Hub
-	registry *engine.Registry
-	idleTTL  time.Duration
-	stopCh   chan struct{}
+	mu            sync.RWMutex
+	rooms         map[string]*Hub
+	registry      *engine.Registry
+	idleTTL       time.Duration
+	stopCh        chan struct{}
+	onNewVoiceCue func([]string)
+}
+
+func (m *Manager) SetVoiceCueListener(fn func([]string)) {
+	m.mu.Lock()
+	m.onNewVoiceCue = fn
+	m.mu.Unlock()
 }
 
 func NewManager(registry *engine.Registry, idleTTL time.Duration) *Manager {
@@ -109,6 +116,7 @@ func (m *Manager) CreateRoomWithOptions(gameID, hostID string, opts CreateRoomOp
 		MaxPlayers:       maxPlayers,
 		CustomMaxPlayers: customMax,
 		GameConfig:       normalizedCfg,
+		OnNewVoiceCue:    m.onNewVoiceCue,
 	})
 	m.rooms[code] = hub
 	return hub, nil

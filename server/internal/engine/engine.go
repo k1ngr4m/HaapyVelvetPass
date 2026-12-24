@@ -33,6 +33,13 @@ type HostAwareSession interface {
 	SetHost(playerID string)
 }
 
+// VoiceCueSession is an optional interface implemented by games that emit
+// server-driven voice narration cues, allowing the room hub to serve
+// authorized TTS audio for active/recent cues without exposing an open proxy.
+type VoiceCueSession interface {
+	CurrentVoiceCue() (id int, lines []string)
+}
+
 // GameEngine is the plugin interface every tabletop game implements on the server.
 type GameEngine interface {
 	ID() string

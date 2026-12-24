@@ -88,6 +88,7 @@ struct FoolKillerStageView: View {
                     if let serverNow = state.serverNow {
                         clockOffsetMs = serverNow - localNow
                     }
+                    voiceGod.configure(baseURL: session.config.httpBaseURL, roomCode: state.roomCode)
                     voiceGod.handleCue(state.voiceCue)
                 }
                 .onChange(of: state.serverNow) { newServerNow in
@@ -98,6 +99,7 @@ struct FoolKillerStageView: View {
                     }
                 }
                 .onChange(of: state.voiceCue) { newCue in
+                    voiceGod.configure(baseURL: session.config.httpBaseURL, roomCode: state.roomCode)
                     voiceGod.handleCue(newCue)
                 }
                 .onChange(of: state.phase) { newPhase in
@@ -392,7 +394,8 @@ struct FoolKillerStageView: View {
             Button {
                 VPHaptics.light()
                 let lines = state.voiceCue.sequence?.isEmpty == false ? state.voiceCue.sequence! : [state.voiceCue.text]
-                voiceGod.replay(lines)
+                voiceGod.configure(baseURL: session.config.httpBaseURL, roomCode: state.roomCode)
+                voiceGod.replay(lines, cueId: state.voiceCue.id)
             } label: {
                 Image(systemName: "arrow.clockwise")
                     .font(.system(size: 12, weight: .semibold))
