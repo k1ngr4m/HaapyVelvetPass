@@ -19,12 +19,14 @@ struct FoolKillerStageView: View {
 
     @State private var selectedVoteTargetId: String? = nil // nil = not picked yet, "" = abstain
     @State private var showVoteConfirmAlert = false
+    @State private var showForceFinishVoteAlert = false
 
     @State private var localSuspectId: String? = nil // Local-only cover note for civilians/boss
     @State private var nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
     @State private var clockOffsetMs: Int64 = 0
     @State private var showReturnLobbyConfirm = false
     @State private var showLeaveRoomConfirm = false
+    @State private var copiedRoomCode = false
 
     private let timer = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
@@ -95,8 +97,8 @@ struct FoolKillerStageView: View {
                         clockOffsetMs = serverNow - localNow
                     }
                 }
-                .onChange(of: state.voiceCue.id) { _ in
-                    voiceGod.handleCue(state.voiceCue)
+                .onChange(of: state.voiceCue) { newCue in
+                    voiceGod.handleCue(newCue)
                 }
                 .onChange(of: state.phase) { newPhase in
                     selectedMissionTargetId = nil
@@ -175,6 +177,15 @@ struct FoolKillerStageView: View {
                         Text("确认本轮「弃票」吗？\n若最终未能投出老板，坏人阵营将获胜！")
                     }
                 }
+                .alert("强制结束投票？", isPresented: $showForceFinishVoteAlert) {
+                    Button("取消", role: .cancel) {}
+                    Button("强制结算", role: .destructive) {
+                        VPHaptics.warning()
+                        session.sendGameAction("vote.force_finish")
+                    }
+                } message: {
+                    Text("尚未投票的存活玩家将自动计为弃票，并立即揭晓最终结果。")
+                }
             } else {
                 VStack(spacing: 14) {
                     ProgressView().tint(VPTheme.goldPrimary)
@@ -194,14 +205,16 @@ struct FoolKillerStageView: View {
                 VPHaptics.light()
                 showIdentitySheet = true
             } label: {
-                HStack(spacing: 6) {
+                HStack(spacing: 5) {
                     Image(systemName: "eye.fill")
                         .font(.system(size: 12, weight: .semibold))
                     Text(state.myPrivate.role.isBoss ? "身份/目标" : "身份/暗号")
                         .font(VPTypography.caption(12, weight: .semibold))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
                 .foregroundColor(VPTheme.goldLight)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 10)
                 .padding(.vertical, 8)
                 .background(Capsule().fill(VPTheme.bgElevated))
                 .overlay(Capsule().strokeBorder(VPTheme.goldHairline, lineWidth: 0.8))
@@ -218,7 +231,34 @@ struct FoolKillerStageView: View {
                     .background(Circle().fill(VPTheme.bgElevated))
             }
 
-            Spacer()
+            Spacer(minLength: 4)
+
+            Button {
+                UIPasteboard.general.string = state.roomCode
+                VPHaptics.success()
+                copiedRoomCode = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    copiedRoomCode = false
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text(copiedRoomCode ? "已复制" : state.roomCode)
+                        .font(VPTypography.code(12, weight: .bold))
+                        .tracking(copiedRoomCode ? 0 : 1.0)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                    Image(systemName: copiedRoomCode ? "checkmark" : "doc.on.doc")
+                        .font(.system(size: 10, weight: .semibold))
+                }
+                .foregroundColor(copiedRoomCode ? VPTheme.accentEmerald : VPTheme.textSecondary)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(Capsule().fill(VPTheme.bgElevated))
+                .overlay(Capsule().strokeBorder(VPTheme.goldHairline, lineWidth: 0.7))
+            }
+            .buttonStyle(.plain)
+
+            Spacer(minLength: 4)
 
             Button {
                 VPHaptics.light()
@@ -330,7 +370,8 @@ struct FoolKillerStageView: View {
     // MARK: - Voice God Banner
 
     private func voiceGodBanner(_ state: FoolKillerGameState) -> some View {
-        let displayText = voiceGod.isSpeaking && !voiceGod.currentLine.isEmpty
+        let isMatchingCue = voiceGod.activeCueId == state.voiceCue.id
+        let displayText = isMatchingCue && voiceGod.isSpeaking && !voiceGod.currentLine.isEmpty
             ? voiceGod.currentLine
             : state.voiceCue.text
 
@@ -651,7 +692,9 @@ struct FoolKillerStageView: View {
 
     private func bossPickView(_ state: FoolKillerGameState) -> some View {
         let priv = state.myPrivate
-        let aliveNonBoss = state.players.filter { $0.alive && $0.id != profile.id }
+        let selectableSet = Set(
+            priv.selectableTargetIds ?? state.players.filter { $0.alive && $0.id != profile.id }.map(\.id)
+        )
 
         return VStack(spacing: 16) {
             if let last = state.lastShotOutcome {
@@ -673,19 +716,18 @@ struct FoolKillerStageView: View {
                         Label("天黑 · 请老板指定下一个击杀目标", systemImage: "moon.stars.fill")
                             .font(VPTypography.headline(15))
                             .foregroundColor(VPTheme.accentEvil)
-                        Text("可从除自己外的任意存活玩家中选择（若上轮杀手落空，也可继续指定原目标或更换目标）。点击确认后约 2 秒播报全员睁眼。")
-                            .font(VPTypography.caption(12))
-                            .foregroundColor(VPTheme.textSecondary)
 
                         playerSelectionGrid(
-                            players: aliveNonBoss,
+                            players: state.players,
                             selectedId: selectedBossPickId,
-                            highlightTargetId: priv.currentTargetId
+                            highlightTargetId: priv.currentTargetId,
+                            highlightLabel: "上轮目标",
+                            selectableIds: selectableSet
                         ) { player in
                             selectedBossPickId = player.id
                         }
 
-                        let chosen = aliveNonBoss.first { $0.id == selectedBossPickId }
+                        let chosen = state.players.first { $0.id == selectedBossPickId && selectableSet.contains($0.id) }
                         VPPrimaryButton(
                             title: chosen != nil ? "确认下一目标：\(chosen!.seat)号 \(chosen!.nickname)" : "请选择下一个目标",
                             systemImage: "checkmark.circle.fill",
@@ -724,6 +766,7 @@ struct FoolKillerStageView: View {
     private func votingView(_ state: FoolKillerGameState) -> some View {
         let priv = state.myPrivate
         let alivePlayers = state.players.filter(\.alive)
+        let aliveOthers = alivePlayers.filter { $0.id != profile.id }
 
         return VStack(spacing: 16) {
             VPLuxuryCard(padding: 14) {
@@ -791,7 +834,7 @@ struct FoolKillerStageView: View {
                             .foregroundColor(VPTheme.textPrimary)
 
                         playerSelectionGrid(
-                            players: alivePlayers,
+                            players: aliveOthers,
                             selectedId: selectedVoteTargetId,
                             highlightTargetId: nil
                         ) { player in
@@ -834,6 +877,13 @@ struct FoolKillerStageView: View {
                             showVoteConfirmAlert = true
                         }
                     }
+                }
+            }
+
+            if isHost && state.votedPlayerIds.count < alivePlayers.count {
+                VPSecondaryButton(title: "房主：强制结束投票", systemImage: "forward.end.fill") {
+                    VPHaptics.light()
+                    showForceFinishVoteAlert = true
                 }
             }
         }
@@ -1009,13 +1059,18 @@ struct FoolKillerStageView: View {
         players: [FoolKillerPlayerStatus],
         selectedId: String?,
         highlightTargetId: String?,
+        highlightLabel: String = "本轮目标",
+        selectableIds: Set<String>? = nil,
         onSelect: @escaping (FoolKillerPlayerStatus) -> Void
     ) -> some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
             ForEach(players) { p in
-                let selected = selectedId == p.id
-                let isTargetHint = highlightTargetId == p.id
+                let isSelectable = selectableIds?.contains(p.id) ?? true
+                let selected = isSelectable && selectedId == p.id
+                let isTargetHint = isSelectable && highlightTargetId == p.id
+                let isExplicitHighlight = selectableIds != nil && isSelectable
                 Button {
+                    guard isSelectable else { return }
                     VPHaptics.light()
                     onSelect(p)
                 } label: {
@@ -1024,10 +1079,10 @@ struct FoolKillerStageView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(p.seat)号 \(p.nickname)")
                                 .font(VPTypography.caption(12, weight: .semibold))
-                                .foregroundColor(VPTheme.textPrimary)
+                                .foregroundColor(isSelectable ? VPTheme.textPrimary : VPTheme.textTertiary)
                                 .lineLimit(1)
                             if isTargetHint {
-                                Text("当前/上轮目标")
+                                Text(highlightLabel)
                                     .font(VPTypography.caption(10, weight: .bold))
                                     .foregroundColor(VPTheme.accentEvil)
                             }
@@ -1037,18 +1092,26 @@ struct FoolKillerStageView: View {
                     .padding(10)
                     .background(
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(selected ? VPTheme.goldPrimary.opacity(0.18) : VPTheme.bgElevated)
+                            .fill(
+                                selected ? VPTheme.goldPrimary.opacity(0.22) :
+                                isExplicitHighlight ? VPTheme.goldPrimary.opacity(0.08) :
+                                VPTheme.bgElevated
+                            )
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
                             .strokeBorder(
                                 selected ? VPTheme.goldPrimary :
-                                isTargetHint ? VPTheme.accentEvil.opacity(0.55) : VPTheme.goldHairline,
-                                lineWidth: selected ? 1.2 : 0.7
+                                isTargetHint ? VPTheme.accentEvil.opacity(0.65) :
+                                isExplicitHighlight ? VPTheme.goldPrimary.opacity(0.42) :
+                                VPTheme.goldHairline.opacity(isSelectable ? 1.0 : 0.35),
+                                lineWidth: selected ? 1.4 : (isExplicitHighlight ? 1.0 : 0.7)
                             )
                     )
+                    .opacity(isSelectable ? 1.0 : 0.35)
                 }
                 .buttonStyle(.plain)
+                .disabled(!isSelectable)
             }
         }
     }

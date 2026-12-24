@@ -78,8 +78,10 @@ func TestGenerateRoomCodeUnambiguous(t *testing.T) {
 		if len(code) != 6 {
 			t.Fatalf("expected length 6, got %d (%s)", len(code), code)
 		}
-		if strings.ContainsAny(code, "01OI") {
-			t.Fatalf("room code contains ambiguous char: %s", code)
+		for _, ch := range code {
+			if ch < '0' || ch > '9' {
+				t.Fatalf("room code contains non-digit char: %s", code)
+			}
 		}
 	}
 }

@@ -65,18 +65,16 @@ struct JoinRoomSheet: View {
                                 }
                             }
 
-                            // Invisible backing field capturing keyboard input
+                            // Invisible backing field capturing numeric keypad input
                             TextField("", text: $code)
-                                .textInputAutocapitalization(.characters)
                                 .autocorrectionDisabled()
-                                .keyboardType(.asciiCapable)
+                                .keyboardType(.numberPad)
                                 .focused($isFocused)
                                 .opacity(0.01)
                                 .onChange(of: code) { newValue in
                                     let cleaned = String(
                                         newValue
-                                            .uppercased()
-                                            .filter { $0.isLetter || $0.isNumber }
+                                            .filter(\.isNumber)
                                             .prefix(6)
                                     )
                                     if cleaned != code {

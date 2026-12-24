@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { RoomAPIClient } from './api'
+import { RoomAPIClient, RoomAPIError } from './api'
 import {
   DEFAULT_SERVER_CONFIG,
   getWebSocketUrl,
@@ -187,13 +187,35 @@ class RoomSessionStore {
   }
 
   public reconnectIfNeeded(): void {
-    const { activeRoomCode, connectionStatus } = this.snapshot
+    const { activeRoomCode, connectionStatus, serverConfig } = this.snapshot
     if (!activeRoomCode) return
-    if (connectionStatus.state === 'connected' || connectionStatus.state === 'connecting') {
+    if (
+      connectionStatus.state === 'connected' ||
+      connectionStatus.state === 'connecting' ||
+      connectionStatus.state === 'reconnecting'
+    ) {
       return
     }
+    const targetCode = activeRoomCode
     this.update({ connectionStatus: { state: 'reconnecting' } })
-    this.connectToRoom(activeRoomCode)
+    RoomAPIClient.fetchRoomSummary(serverConfig, targetCode)
+      .then(() => {
+        if (this.snapshot.activeRoomCode !== targetCode) return
+        this.connectToRoom(targetCode)
+      })
+      .catch((err) => {
+        if (this.snapshot.activeRoomCode !== targetCode) return
+        if (err instanceof RoomAPIError && err.statusCode === 404) {
+          this.leaveRoom()
+          this.update({ toastError: '房间已关闭（可能因服务端重启或超时）' })
+          VPHaptics.warning()
+          return
+        }
+        const message = err instanceof Error ? err.message : '与房间的连接已断开'
+        this.update({
+          connectionStatus: { state: 'failed', message }
+        })
+      })
   }
 
   // MARK: - Room Commands

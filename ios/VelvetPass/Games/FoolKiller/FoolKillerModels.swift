@@ -7,12 +7,23 @@ struct FoolKillerGameConfig: Codable, Equatable {
     var killerCount: Int
     var totalBullets: Int
     var targetKills: Int
+    var debugBossId: String?
+    var debugKillerId: String?
 
-    init(playerCount: Int, killerCount: Int = 1, totalBullets: Int = 4, targetKills: Int = 3) {
+    init(
+        playerCount: Int,
+        killerCount: Int = 1,
+        totalBullets: Int = 4,
+        targetKills: Int = 3,
+        debugBossId: String? = nil,
+        debugKillerId: String? = nil
+    ) {
         self.playerCount = playerCount
         self.killerCount = killerCount
         self.totalBullets = totalBullets
         self.targetKills = targetKills
+        self.debugBossId = debugBossId
+        self.debugKillerId = debugKillerId
     }
 
     enum CodingKeys: String, CodingKey {
@@ -20,6 +31,8 @@ struct FoolKillerGameConfig: Codable, Equatable {
         case killerCount
         case totalBullets
         case targetKills
+        case debugBossId
+        case debugKillerId
     }
 
     init(from decoder: Decoder) throws {
@@ -28,15 +41,18 @@ struct FoolKillerGameConfig: Codable, Equatable {
         self.killerCount = try c.decodeIfPresent(Int.self, forKey: .killerCount) ?? 1
         self.totalBullets = try c.decodeIfPresent(Int.self, forKey: .totalBullets) ?? 4
         self.targetKills = try c.decodeIfPresent(Int.self, forKey: .targetKills) ?? 3
+        self.debugBossId = try c.decodeIfPresent(String.self, forKey: .debugBossId)
+        self.debugKillerId = try c.decodeIfPresent(String.self, forKey: .debugKillerId)
     }
 
     static func recommended(for count: Int) -> FoolKillerGameConfig {
         let clamped = min(max(count, 5), 10)
+        let isFive = clamped == 5
         return FoolKillerGameConfig(
             playerCount: clamped,
             killerCount: 1,
-            totalBullets: 4,
-            targetKills: 3
+            totalBullets: isFive ? 3 : 4,
+            targetKills: isFive ? 2 : 3
         )
     }
 
@@ -56,8 +72,9 @@ struct FoolKillerGameConfig: Codable, Equatable {
     mutating func adjust(forPlayerCount newCount: Int) {
         playerCount = min(max(newCount, 5), 10)
         killerCount = 1
-        totalBullets = 4
-        targetKills = 3
+        let isFive = playerCount == 5
+        totalBullets = isFive ? 3 : 4
+        targetKills = isFive ? 2 : 3
     }
 }
 
@@ -116,6 +133,7 @@ struct FoolKillerPrivateInfo: Codable, Equatable {
     let role: FoolKillerRoleInfo
     let secretSignal: FoolKillerSecretSignal?
     let currentTargetId: String?
+    let selectableTargetIds: [String]?
     let canVote: Bool
     let hasVoted: Bool
     let myVoteTarget: String?

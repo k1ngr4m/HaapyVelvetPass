@@ -38,7 +38,7 @@ var roleCatalog = map[RoleID]RoleInfo{
 		ID:          RoleKiller,
 		Name:        "杀手",
 		Faction:     FactionEvil,
-		Description: "杀手阵营执行者。开局知晓接头动作，需在自由互动中默默认出老板并击杀老板指定的目标；共 4 发子弹，杀对 3 次进入投票，误杀老板直接判负！",
+		Description: "杀手阵营执行者。开局知晓接头动作，需在自由互动中默默认出老板并击杀老板指定的目标；在限定子弹内完成指定次数击杀进入投票，误杀老板直接判负！",
 	},
 	RoleCivilian: {
 		ID:          RoleCivilian,
@@ -104,21 +104,34 @@ func PickRandomSignal(rng *rand.Rand) SecretSignal {
 }
 
 const (
-	MinPlayers          = 5
-	MaxPlayers          = 10
-	TotalBullets        = 4
-	TargetKills         = 3
-	BriefingLockSeconds = 5
-	WakeUpDelayMs       = 2000
+	MinPlayers            = 5
+	MaxPlayers            = 10
+	FivePlayerBullets     = 3
+	FivePlayerTargetKills = 2
+	TotalBullets          = 4
+	TargetKills           = 3
+	BriefingLockSeconds   = 5
+	WakeUpDelayMs         = 2000
 )
 
+func bulletsAndTargetForCount(playerCount int) (int, int) {
+	if playerCount == 5 {
+		return FivePlayerBullets, FivePlayerTargetKills
+	}
+	return TotalBullets, TargetKills
+}
+
 // GameConfig configures a Fool Killer room.
-// Fixed composition: 1 Boss + 1 Killer + remaining Civilians, 4 bullets, 3 target kills.
+// Fixed composition: 1 Boss + 1 Killer + remaining Civilians.
+// 5 players: 3 bullets, 2 target kills; 6-10 players: 4 bullets, 3 target kills.
+// DebugBossID / DebugKillerID are test-only overrides effective ONLY when AI bots are present.
 type GameConfig struct {
-	PlayerCount  int `json:"playerCount"`
-	KillerCount  int `json:"killerCount"`
-	TotalBullets int `json:"totalBullets"`
-	TargetKills  int `json:"targetKills"`
+	PlayerCount   int    `json:"playerCount"`
+	KillerCount   int    `json:"killerCount"`
+	TotalBullets  int    `json:"totalBullets"`
+	TargetKills   int    `json:"targetKills"`
+	DebugBossID   string `json:"debugBossId,omitempty"`
+	DebugKillerID string `json:"debugKillerId,omitempty"`
 }
 
 func DefaultConfigForCount(playerCount int) GameConfig {
@@ -128,11 +141,12 @@ func DefaultConfigForCount(playerCount int) GameConfig {
 	if playerCount > MaxPlayers {
 		playerCount = MaxPlayers
 	}
+	bullets, kills := bulletsAndTargetForCount(playerCount)
 	return GameConfig{
 		PlayerCount:  playerCount,
 		KillerCount:  1,
-		TotalBullets: TotalBullets,
-		TargetKills:  TargetKills,
+		TotalBullets: bullets,
+		TargetKills:  kills,
 	}
 }
 
@@ -141,11 +155,19 @@ func NormalizeAndValidateConfig(playerCount int, cfg GameConfig) (GameConfig, er
 		return GameConfig{}, fmt.Errorf("笨蛋杀手仅支持 %d–%d 人游玩", MinPlayers, MaxPlayers)
 	}
 
+	bullets, kills := bulletsAndTargetForCount(playerCount)
+	debugBossID := cfg.DebugBossID
+	debugKillerID := cfg.DebugKillerID
+	if debugBossID != "" && debugBossID == debugKillerID {
+		debugKillerID = ""
+	}
 	return GameConfig{
-		PlayerCount:  playerCount,
-		KillerCount:  1,
-		TotalBullets: TotalBullets,
-		TargetKills:  TargetKills,
+		PlayerCount:   playerCount,
+		KillerCount:   1,
+		TotalBullets:  bullets,
+		TargetKills:   kills,
+		DebugBossID:   debugBossID,
+		DebugKillerID: debugKillerID,
 	}, nil
 }
 

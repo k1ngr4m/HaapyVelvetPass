@@ -13,6 +13,7 @@ struct AvalonStageView: View {
     @State private var showRulesSheet = false
     @State private var showReturnLobbyConfirm = false
     @State private var showLeaveRoomConfirm = false
+    @State private var copiedRoomCode = false
 
     private var state: AvalonGameState? {
         guard let data = session.rawGameState else { return nil }
@@ -117,14 +118,16 @@ struct AvalonStageView: View {
                 VPHaptics.light()
                 showIdentitySheet = true
             } label: {
-                HStack(spacing: 6) {
+                HStack(spacing: 5) {
                     Image(systemName: "eye.slash.fill")
                         .font(.system(size: 12))
                     Text("我的身份")
                         .font(VPTypography.caption(12, weight: .semibold))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
                 .foregroundColor(VPTheme.goldLight)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 10)
                 .padding(.vertical, 8)
                 .background(Capsule().fill(VPTheme.bgElevated))
                 .overlay(Capsule().strokeBorder(VPTheme.goldHairline, lineWidth: 0.8))
@@ -142,7 +145,34 @@ struct AvalonStageView: View {
                     .background(Circle().fill(VPTheme.bgElevated))
             }
 
-            Spacer()
+            Spacer(minLength: 4)
+
+            Button {
+                UIPasteboard.general.string = state.roomCode
+                VPHaptics.success()
+                copiedRoomCode = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    copiedRoomCode = false
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text(copiedRoomCode ? "已复制" : state.roomCode)
+                        .font(VPTypography.code(11, weight: .bold))
+                        .tracking(copiedRoomCode ? 0 : 0.8)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Image(systemName: copiedRoomCode ? "checkmark" : "doc.on.doc")
+                        .font(.system(size: 10, weight: .semibold))
+                }
+                .foregroundColor(copiedRoomCode ? VPTheme.accentEmerald : VPTheme.textSecondary)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 7)
+                .background(Capsule().fill(VPTheme.bgElevated))
+                .overlay(Capsule().strokeBorder(VPTheme.goldHairline, lineWidth: 0.7))
+            }
+            .buttonStyle(.plain)
+
+            Spacer(minLength: 4)
 
             // Voice God Mute Toggle
             Button {

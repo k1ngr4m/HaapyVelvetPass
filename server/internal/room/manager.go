@@ -12,8 +12,8 @@ import (
 	"velvetpass/server/internal/engine"
 )
 
-// Unambiguous uppercase alphabet (omits 0, O, 1, I) for easy verbal & visual sharing.
-const codeAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+// 6-digit numeric room code for fast verbal sharing and numeric keypad entry.
+const codeAlphabet = "0123456789"
 const roomCodeLength = 6
 const maxActiveRooms = 2000
 

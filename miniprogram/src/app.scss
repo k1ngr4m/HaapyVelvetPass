@@ -1025,6 +1025,83 @@ button::after {
   margin-top: 6px;
 }
 
+.stage-room-code {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: $bg-elevated;
+  border: 1px solid rgba(212, 175, 106, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stage-room-code__text {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: $text-secondary;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.stage-room-code--copied {
+  border-color: rgba(61, 139, 110, 0.55);
+
+  .stage-room-code__text {
+    color: #3D8B6E;
+    letter-spacing: 0;
+  }
+}
+
+.fk-debug-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.fk-debug-row__label {
+  font-size: 11px;
+  font-weight: 600;
+  color: $text-secondary;
+}
+
+.fk-debug-scroll {
+  width: 100%;
+  white-space: nowrap;
+}
+
+.fk-debug-scroll__inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 2px;
+}
+
+.fk-debug-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: $bg-elevated;
+  border: 1px solid rgba(212, 175, 106, 0.22);
+}
+
+.fk-debug-chip__text {
+  font-size: 11px;
+  font-weight: 600;
+  color: $text-primary;
+  white-space: nowrap;
+}
+
+.fk-debug-chip--active {
+  background: #A8424B;
+  border-color: #A8424B;
+
+  .fk-debug-chip__text {
+    color: #FFFFFF;
+  }
+}
+
 .fk-player-tile,
 .fk-roster-tile {
   display: flex;
@@ -1036,13 +1113,24 @@ button::after {
   border: 1px solid rgba(212, 175, 106, 0.16);
 }
 
+.fk-player-tile--selectable {
+  background: rgba(212, 175, 106, 0.08);
+  border-color: rgba(212, 175, 106, 0.45);
+}
+
 .fk-player-tile--active {
-  background: rgba(212, 175, 106, 0.16);
+  background: rgba(212, 175, 106, 0.18);
   border-color: $gold-primary;
 }
 
 .fk-player-tile--bounty {
   border-color: #D46A5A;
+}
+
+.fk-player-tile--disabled {
+  opacity: 0.35;
+  border-color: rgba(212, 175, 106, 0.08);
+  pointer-events: none;
 }
 
 .fk-roster-tile--dead {

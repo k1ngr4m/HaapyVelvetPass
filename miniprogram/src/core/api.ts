@@ -7,6 +7,16 @@ import {
   RoomSummaryResponse
 } from './models'
 
+export class RoomAPIError extends Error {
+  public readonly statusCode: number
+
+  constructor(message: string, statusCode: number) {
+    super(message)
+    this.name = 'RoomAPIError'
+    this.statusCode = statusCode
+  }
+}
+
 async function requestJSON<T>(
   url: string,
   method: 'GET' | 'POST' = 'GET',
@@ -27,7 +37,7 @@ async function requestJSON<T>(
   }
 
   const errBody = res.data as { error?: string } | undefined
-  throw new Error(errBody?.error || `请求失败 (${res.statusCode})`)
+  throw new RoomAPIError(errBody?.error || `请求失败 (${res.statusCode})`, res.statusCode)
 }
 
 export const RoomAPIClient = {

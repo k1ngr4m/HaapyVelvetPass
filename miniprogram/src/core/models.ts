@@ -413,15 +413,18 @@ export interface FoolKillerGameConfig {
   killerCount: number
   totalBullets: number
   targetKills: number
+  debugBossId?: string
+  debugKillerId?: string
 }
 
 export function recommendedFoolKillerConfig(rawPlayerCount = 6): FoolKillerGameConfig {
   const playerCount = Math.min(Math.max(rawPlayerCount, 5), 10)
+  const isFive = playerCount === 5
   return {
     playerCount,
     killerCount: 1,
-    totalBullets: 4,
-    targetKills: 3
+    totalBullets: isFive ? 3 : 4,
+    targetKills: isFive ? 2 : 3
   }
 }
 
@@ -430,11 +433,17 @@ export function normalizeFoolKillerConfig(
   fallbackPlayerCount = 6
 ): FoolKillerGameConfig {
   const playerCount = Math.min(Math.max(cfg?.playerCount || fallbackPlayerCount, 5), 10)
+  const isFive = playerCount === 5
+  const debugBossId = cfg?.debugBossId || undefined
+  const debugKillerId =
+    cfg?.debugKillerId && cfg.debugKillerId !== debugBossId ? cfg.debugKillerId : undefined
   return {
     playerCount,
     killerCount: 1,
-    totalBullets: 4,
-    targetKills: 3
+    totalBullets: isFive ? 3 : 4,
+    targetKills: isFive ? 2 : 3,
+    ...(debugBossId ? { debugBossId } : {}),
+    ...(debugKillerId ? { debugKillerId } : {})
   }
 }
 
@@ -487,6 +496,7 @@ export interface FoolKillerPrivateInfo {
   role: FoolKillerRoleInfo
   secretSignal?: FoolKillerSecretSignal
   currentTargetId?: string
+  selectableTargetIds?: string[]
   canVote: boolean
   hasVoted: boolean
   myVoteTarget?: string
@@ -527,6 +537,7 @@ export interface FoolKillerGameState {
   roomCode: string
   phase: 'briefing' | 'mission' | 'boss_pick' | 'voting' | 'game_over' | string
   currentRound: number
+  serverNow?: number
   phaseStartedAt: number
   briefingUnlockAt: number
   wakeUpAt?: number

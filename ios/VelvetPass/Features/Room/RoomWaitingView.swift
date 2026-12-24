@@ -67,6 +67,7 @@ struct RoomWaitingView: View {
                                 FoolKillerConfigEditorView(
                                     config: $foolKillerConfig,
                                     minPlayerCount: max(5, playerCount),
+                                    players: room?.players ?? [],
                                     onCommit: { updated in
                                         if updated.isValid {
                                             session.updateRoomConfig(
@@ -158,7 +159,7 @@ struct RoomWaitingView: View {
     private var connectionPill: some View {
         switch session.connectionStatus {
         case .connected:
-            VPStatusPill(text: "实时同步中", dotColor: VPTheme.accentEmerald)
+            EmptyView()
         case .connecting, .reconnecting:
             VPStatusPill(text: "连接中...", dotColor: VPTheme.goldPrimary)
         case .failed:

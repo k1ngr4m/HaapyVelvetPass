@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Taro from '@tarojs/taro'
 import { ScrollView, Text, View } from '@tarojs/components'
 import { VPHaptics } from '../core/haptics'
 import {
@@ -34,6 +35,7 @@ export function AvalonStageView({
   const [showRulesModal, setShowRulesModal] = useState(false)
   const [selectedTeamIds, setSelectedTeamIds] = useState<string[]>([])
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null)
+  const [copiedRoomCode, setCopiedRoomCode] = useState(false)
 
   useEffect(() => {
     if (state?.voiceCue) {
@@ -743,6 +745,20 @@ export function AvalonStageView({
           >
             <Text>☰</Text>
           </View>
+        </View>
+
+        <View
+          className={`stage-room-code ${copiedRoomCode ? 'stage-room-code--copied' : ''}`}
+          onClick={() => {
+            Taro.setClipboardData({ data: state.roomCode })
+            VPHaptics.success()
+            setCopiedRoomCode(true)
+            setTimeout(() => setCopiedRoomCode(false), 1500)
+          }}
+        >
+          <Text className='stage-room-code__text'>
+            {copiedRoomCode ? '✓ 已复制' : state.roomCode}
+          </Text>
         </View>
 
         <View className='avalon-topbar__right'>

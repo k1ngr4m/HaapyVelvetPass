@@ -8,12 +8,10 @@ private struct CreateRoomTarget: Identifiable {
 struct LobbyView: View {
     @ObservedObject var profileStore: PlayerProfileStore
     @ObservedObject var session: RoomSessionStore
-    @ObservedObject var config: AppConfig
 
     @State private var showProfileSheet = false
     @State private var createRoomTarget: CreateRoomTarget?
     @State private var showJoinRoomSheet = false
-    @State private var showServerSettings = false
 
     private let registry = GameRegistry.shared
 
@@ -49,9 +47,6 @@ struct LobbyView: View {
         .sheet(isPresented: $showJoinRoomSheet) {
             JoinRoomSheet(session: session, profile: profileStore.profile)
         }
-        .sheet(isPresented: $showServerSettings) {
-            ServerSettingsSheet(config: config, session: session)
-        }
     }
 
     // MARK: - Top Brand Header
@@ -71,16 +66,11 @@ struct LobbyView: View {
             Spacer()
 
             HStack(spacing: 10) {
-                Button {
-                    VPHaptics.light()
-                    showServerSettings = true
-                } label: {
-                    VPStatusPill(
-                        text: serverStatusText,
-                        dotColor: serverStatusColor,
-                        textColor: VPTheme.textSecondary
-                    )
-                }
+                VPStatusPill(
+                    text: serverStatusText,
+                    dotColor: serverStatusColor,
+                    textColor: VPTheme.textSecondary
+                )
 
                 Button {
                     VPHaptics.light()

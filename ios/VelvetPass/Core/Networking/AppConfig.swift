@@ -41,62 +41,19 @@ enum AppVersion {
     }
 }
 
-/// Holds runtime server endpoint configuration.
+/// Holds fixed server endpoint configuration.
 final class AppConfig: ObservableObject {
-    private static let hostKey = "vp.server.host"
-    private static let portKey = "vp.server.port"
-
     static let defaultHost = "49.235.23.27"
     static let defaultPort = 18421
 
-    @Published var serverHost: String {
-        didSet { UserDefaults.standard.set(serverHost, forKey: Self.hostKey) }
-    }
-
-    @Published var serverPort: Int {
-        didSet { UserDefaults.standard.set(serverPort, forKey: Self.portKey) }
-    }
-
-    static func sanitizeHost(_ raw: String) -> String? {
-        var value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        for prefix in ["http://", "https://", "ws://", "wss://"] {
-            if value.lowercased().hasPrefix(prefix) {
-                value = String(value.dropFirst(prefix.count))
-                break
-            }
-        }
-        if let slashIdx = value.firstIndex(of: "/") {
-            value = String(value[..<slashIdx])
-        }
-        value = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !value.isEmpty,
-              value.rangeOfCharacter(from: .whitespacesAndNewlines) == nil else {
-            return nil
-        }
-        var components = URLComponents()
-        components.scheme = "http"
-        components.host = value
-        components.port = defaultPort
-        guard components.url != nil else { return nil }
-        return value
-    }
-
-    static func isValidPort(_ port: Int) -> Bool {
-        (1...65535).contains(port)
-    }
-
-    init() {
-        let savedHost = UserDefaults.standard.string(forKey: Self.hostKey)
-        let savedPort = UserDefaults.standard.integer(forKey: Self.portKey)
-        self.serverHost = savedHost.flatMap(Self.sanitizeHost) ?? Self.defaultHost
-        self.serverPort = Self.isValidPort(savedPort) ? savedPort : Self.defaultPort
-    }
+    let serverHost: String = AppConfig.defaultHost
+    let serverPort: Int = AppConfig.defaultPort
 
     var httpBaseURL: URL {
         var components = URLComponents()
         components.scheme = "http"
         components.host = serverHost
-        components.port = Self.isValidPort(serverPort) ? serverPort : Self.defaultPort
+        components.port = serverPort
         if let url = components.url {
             return url
         }
@@ -107,7 +64,7 @@ final class AppConfig: ObservableObject {
         var components = URLComponents()
         components.scheme = "ws"
         components.host = serverHost
-        components.port = Self.isValidPort(serverPort) ? serverPort : Self.defaultPort
+        components.port = serverPort
         components.path = "/ws"
         var items = [
             URLQueryItem(name: "room", value: roomCode),
@@ -120,10 +77,5 @@ final class AppConfig: ObservableObject {
         }
         components.queryItems = items
         return components.url
-    }
-
-    func resetToDefault() {
-        serverHost = Self.defaultHost
-        serverPort = Self.defaultPort
     }
 }

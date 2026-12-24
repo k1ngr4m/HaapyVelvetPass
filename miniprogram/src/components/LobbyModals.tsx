@@ -323,18 +323,18 @@ export function JoinRoomModal({
         </View>
 
         <View className='form-field'>
-          <Text className='form-label'>6 位房间码</Text>
+          <Text className='form-label'>6 位数字房间号</Text>
           <Input
             className='vp-input room-code-input'
+            type='number'
             value={roomCode}
             maxlength={6}
-            placeholder='例如 A3B9K2'
+            placeholder='例如 482916'
             placeholderStyle='color: #5F5B54'
             onInput={(e) =>
               setRoomCode(
                 e.detail.value
-                  .toUpperCase()
-                  .replace(/[^A-Z0-9]/g, '')
+                  .replace(/\D/g, '')
                   .slice(0, 6)
               )
             }

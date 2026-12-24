@@ -89,7 +89,7 @@ export function RoomWaitingView({
   const renderConnectionPill = () => {
     switch (connectionStatus.state) {
       case 'connected':
-        return <VPStatusPill text='实时同步中' dotColor='#3D8B6E' />
+        return null
       case 'connecting':
       case 'reconnecting':
         return <VPStatusPill text='连接中...' dotColor='#D4AF6A' />
@@ -354,6 +354,7 @@ export function RoomWaitingView({
                 <FoolKillerConfigEditor
                   config={foolKillerConfig}
                   minPlayerCount={Math.max(5, playerCount)}
+                  players={room?.players || []}
                   onChange={handleFoolKillerConfigChange}
                 />
               </VPLuxuryCard>

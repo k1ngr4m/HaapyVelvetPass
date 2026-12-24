@@ -14,8 +14,11 @@ export function useVoiceGod() {
   const [isMuted, setIsMutedState] = useState(false)
   const [isSpeaking, setIsSpeaking] = useState(false)
   const [currentLine, setCurrentLine] = useState('')
+  const [activeCueId, setActiveCueId] = useState(0)
 
   const lastCueIdRef = useRef<number>(0)
+  const lastCueTextRef = useRef<string>('')
+  const generationRef = useRef<number>(0)
   const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([])
   const mutedRef = useRef(false)
 
@@ -31,6 +34,7 @@ export function useVoiceGod() {
   }, [])
 
   const stopSpeaking = useCallback(() => {
+    generationRef.current += 1
     timersRef.current.forEach((t) => clearTimeout(t))
     timersRef.current = []
 
@@ -47,11 +51,16 @@ export function useVoiceGod() {
   }, [])
 
   const speakSequence = useCallback(
-    (lines: string[]) => {
+    (lines: string[], cueId?: number) => {
       stopSpeaking()
+      if (typeof cueId === 'number') {
+        setActiveCueId(cueId)
+      }
       if (!lines.length || mutedRef.current) return
 
+      const gen = generationRef.current
       setIsSpeaking(true)
+      setCurrentLine(lines[0] || '')
 
       // H5 环境下尝试使用原生 Web Speech API
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -62,10 +71,12 @@ export function useVoiceGod() {
             utter.rate = 0.92
             utter.pitch = 0.96
             utter.onstart = () => {
+              if (generationRef.current !== gen) return
               setIsSpeaking(true)
               setCurrentLine(line)
             }
             utter.onend = () => {
+              if (generationRef.current !== gen) return
               if (idx === lines.length - 1) {
                 setIsSpeaking(false)
                 setCurrentLine('')
@@ -83,7 +94,7 @@ export function useVoiceGod() {
       let delayMs = 200
       lines.forEach((line, idx) => {
         const startTimer = setTimeout(() => {
-          if (mutedRef.current) return
+          if (mutedRef.current || generationRef.current !== gen) return
           setIsSpeaking(true)
           setCurrentLine(line)
         }, delayMs)
@@ -94,6 +105,7 @@ export function useVoiceGod() {
 
         if (idx === lines.length - 1) {
           const endTimer = setTimeout(() => {
+            if (generationRef.current !== gen) return
             setIsSpeaking(false)
             setCurrentLine('')
           }, delayMs)
@@ -106,17 +118,25 @@ export function useVoiceGod() {
 
   const handleCue = useCallback(
     (cue?: AvalonVoiceCue) => {
-      if (!cue || cue.id === lastCueIdRef.current) return
+      if (!cue) return
+      if (cue.id === lastCueIdRef.current && cue.text === lastCueTextRef.current) return
       lastCueIdRef.current = cue.id
-      if (mutedRef.current) return
+      lastCueTextRef.current = cue.text
+      setActiveCueId(cue.id)
+      if (mutedRef.current) {
+        stopSpeaking()
+        return
+      }
 
       if (cue.sequence && cue.sequence.length > 0) {
-        speakSequence(cue.sequence)
+        speakSequence(cue.sequence, cue.id)
       } else if (cue.text) {
-        speakSequence([cue.text])
+        speakSequence([cue.text], cue.id)
+      } else {
+        stopSpeaking()
       }
     },
-    [speakSequence]
+    [speakSequence, stopSpeaking]
   )
 
   const replay = useCallback(
@@ -148,6 +168,7 @@ export function useVoiceGod() {
     isMuted,
     isSpeaking,
     currentLine,
+    activeCueId,
     handleCue,
     replay,
     stopSpeaking,

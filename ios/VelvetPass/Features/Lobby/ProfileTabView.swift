@@ -3,11 +3,9 @@ import SwiftUI
 struct ProfileTabView: View {
     @ObservedObject var profileStore: PlayerProfileStore
     @ObservedObject var session: RoomSessionStore
-    @ObservedObject var config: AppConfig
     @ObservedObject var themeStore: VPThemeStore
 
     @State private var showProfileSheet = false
-    @State private var showServerSettings = false
 
     var body: some View {
         ZStack {
@@ -18,7 +16,7 @@ struct ProfileTabView: View {
                     headerBar
                     profileCard
                     appearanceCard
-                    serverAndAboutCard
+                    aboutCard
                 }
                 .padding(.horizontal, VPTheme.pagePadding)
                 .padding(.top, 14)
@@ -27,9 +25,6 @@ struct ProfileTabView: View {
         }
         .sheet(isPresented: $showProfileSheet) {
             ProfileSetupSheet(profileStore: profileStore, isDismissable: true)
-        }
-        .sheet(isPresented: $showServerSettings) {
-            ServerSettingsSheet(config: config, session: session)
         }
     }
 
@@ -202,51 +197,11 @@ struct ProfileTabView: View {
         .buttonStyle(.plain)
     }
 
-    // MARK: - Server & About Card
+    // MARK: - About Card
 
-    private var serverAndAboutCard: some View {
+    private var aboutCard: some View {
         VPLuxuryCard(padding: 18) {
             VStack(spacing: 14) {
-                Button {
-                    VPHaptics.light()
-                    showServerSettings = true
-                } label: {
-                    HStack(spacing: 12) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .fill(VPTheme.bgElevated)
-                                .frame(width: 36, height: 36)
-                            Image(systemName: "server.rack")
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundColor(VPTheme.goldPrimary)
-                        }
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("服务端连接")
-                                .font(VPTypography.headline(15, weight: .medium))
-                                .foregroundColor(VPTheme.textPrimary)
-                            Text("\(config.serverHost):\(config.serverPort)")
-                                .font(VPTypography.code(11, weight: .regular))
-                                .foregroundColor(VPTheme.textSecondary)
-                        }
-
-                        Spacer()
-
-                        VPStatusPill(
-                            text: serverStatusText,
-                            dotColor: serverStatusColor,
-                            textColor: VPTheme.textSecondary
-                        )
-
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(VPTheme.textTertiary)
-                    }
-                }
-                .buttonStyle(.plain)
-
-                Divider().overlay(VPTheme.goldHairline)
-
                 HStack {
                     Text("客户端版本")
                         .font(VPTypography.body(13))
@@ -268,15 +223,5 @@ struct ProfileTabView: View {
                 }
             }
         }
-    }
-
-    private var serverStatusText: String {
-        guard let online = session.serverOnline else { return "连接中" }
-        return online ? "在线" : "离线"
-    }
-
-    private var serverStatusColor: Color {
-        guard let online = session.serverOnline else { return VPTheme.goldPrimary }
-        return online ? VPTheme.accentEmerald : VPTheme.accentEvil
     }
 }

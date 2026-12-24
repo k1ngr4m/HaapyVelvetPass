@@ -82,7 +82,16 @@ struct FoolKillerPlugin: GamePlugin {
 struct FoolKillerConfigEditorView: View {
     @Binding var config: FoolKillerGameConfig
     var minPlayerCount: Int = 5
+    var players: [RoomPlayer] = []
     var onCommit: ((FoolKillerGameConfig) -> Void)? = nil
+
+    private var hasBots: Bool {
+        players.contains(where: \.isBot)
+    }
+
+    private var sortedPlayers: [RoomPlayer] {
+        players.sorted { $0.seat < $1.seat }
+    }
 
     var body: some View {
         VPLuxuryCard(padding: 16) {
@@ -149,8 +158,96 @@ struct FoolKillerConfigEditorView: View {
                         ruleBadge("杀对 \(config.targetKills) 次投票")
                     }
                 }
+
+                if hasBots {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("测试指定身份（含 AI 时生效）")
+                            .font(VPTypography.caption(12, weight: .semibold))
+                            .foregroundColor(VPTheme.goldPrimary)
+
+                        debugRoleRow(
+                            label: "老板",
+                            selectedId: config.debugBossId,
+                            accent: VPTheme.accentEvil
+                        ) { targetId in
+                            config.debugBossId = targetId
+                            if let targetId, config.debugKillerId == targetId {
+                                config.debugKillerId = nil
+                            }
+                            onCommit?(config)
+                        }
+
+                        debugRoleRow(
+                            label: "杀手",
+                            selectedId: config.debugKillerId,
+                            accent: Color(hex: 0xD46A5A)
+                        ) { targetId in
+                            config.debugKillerId = targetId
+                            if let targetId, config.debugBossId == targetId {
+                                config.debugBossId = nil
+                            }
+                            onCommit?(config)
+                        }
+                    }
+                }
             }
         }
+    }
+
+    private func debugRoleRow(
+        label: String,
+        selectedId: String?,
+        accent: Color,
+        onSelect: @escaping (String?) -> Void
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label)
+                .font(VPTypography.caption(11, weight: .semibold))
+                .foregroundColor(VPTheme.textSecondary)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    debugRoleChip(title: "随机", isSelected: selectedId == nil || !sortedPlayers.contains(where: { $0.id == selectedId }), accent: accent) {
+                        onSelect(nil)
+                    }
+                    ForEach(sortedPlayers) { p in
+                        debugRoleChip(
+                            title: "\(p.seat)号 \(p.nickname)",
+                            isSelected: selectedId == p.id,
+                            accent: accent
+                        ) {
+                            onSelect(p.id)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func debugRoleChip(
+        title: String,
+        isSelected: Bool,
+        accent: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button {
+            VPHaptics.light()
+            action()
+        } label: {
+            Text(title)
+                .font(VPTypography.caption(11, weight: isSelected ? .bold : .medium))
+                .foregroundColor(isSelected ? VPTheme.onAccentText : VPTheme.textPrimary)
+                .lineLimit(1)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(
+                    Capsule().fill(isSelected ? accent : VPTheme.bgElevated)
+                )
+                .overlay(
+                    Capsule().strokeBorder(isSelected ? accent : VPTheme.goldHairline, lineWidth: 0.7)
+                )
+        }
+        .buttonStyle(.plain)
     }
 
     private func ruleBadge(_ text: String) -> some View {

@@ -31,7 +31,6 @@ enum VPMainTab: String, CaseIterable, Identifiable {
 struct MainTabView: View {
     @ObservedObject var profileStore: PlayerProfileStore
     @ObservedObject var session: RoomSessionStore
-    @ObservedObject var config: AppConfig
     @ObservedObject var themeStore: VPThemeStore
 
     @State private var selectedTab: VPMainTab = .home
@@ -40,12 +39,11 @@ struct MainTabView: View {
         Group {
             switch selectedTab {
             case .home:
-                LobbyView(profileStore: profileStore, session: session, config: config)
+                LobbyView(profileStore: profileStore, session: session)
             case .mine:
                 ProfileTabView(
                     profileStore: profileStore,
                     session: session,
-                    config: config,
                     themeStore: themeStore
                 )
             }

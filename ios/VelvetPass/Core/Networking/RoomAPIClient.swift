@@ -2,15 +2,24 @@ import Foundation
 
 enum RoomAPIError: LocalizedError {
     case invalidURL
-    case serverMessage(String)
+    case serverMessage(String, statusCode: Int)
     case httpStatus(Int)
     case decodingFailed
+
+    var isNotFound: Bool {
+        switch self {
+        case .serverMessage(_, let code), .httpStatus(let code):
+            return code == 404
+        default:
+            return false
+        }
+    }
 
     var errorDescription: String? {
         switch self {
         case .invalidURL:
             return "服务端地址配置无效"
-        case .serverMessage(let msg):
+        case .serverMessage(let msg, _):
             return msg
         case .httpStatus(let code):
             return "服务端返回异常状态码 (\(code))"
@@ -89,7 +98,7 @@ final class RoomAPIClient {
         }
         guard (200...299).contains(http.statusCode) else {
             if let apiErr = try? JSONDecoder().decode(APIErrorResponse.self, from: data) {
-                throw RoomAPIError.serverMessage(apiErr.error)
+                throw RoomAPIError.serverMessage(apiErr.error, statusCode: http.statusCode)
             }
             throw RoomAPIError.httpStatus(http.statusCode)
         }

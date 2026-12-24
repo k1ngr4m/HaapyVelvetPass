@@ -52,19 +52,33 @@ export function FoolKillerStageView({
   const [selectedBossPickId, setSelectedBossPickId] = useState<string | null>(null)
   const [selectedVoteId, setSelectedVoteId] = useState<string | null>(null)
   const [localSuspectId, setLocalSuspectId] = useState<string | null>(null)
+  const [copiedRoomCode, setCopiedRoomCode] = useState(false)
   const [nowMs, setNowMs] = useState(() => Date.now())
+  const [clockOffsetMs, setClockOffsetMs] = useState(0)
+
+  useEffect(() => {
+    if (typeof state?.serverNow === 'number') {
+      const localNow = Date.now()
+      setNowMs(localNow)
+      setClockOffsetMs(state.serverNow - localNow)
+    }
+  }, [state?.serverNow])
 
   useEffect(() => {
     if (state?.voiceCue) {
       voiceGod.handleCue(state.voiceCue)
     }
-  }, [state?.voiceCue?.id])
+  }, [state?.voiceCue?.id, state?.voiceCue?.text])
 
   useEffect(() => {
     setSelectedMissionId(null)
     setSelectedBossPickId(null)
     setSelectedVoteId(null)
-  }, [state?.phase])
+    if (state?.phase === 'briefing') {
+      setRevealSecret(false)
+      setLocalSuspectId(null)
+    }
+  }, [state?.phase, state?.phaseStartedAt])
 
   useEffect(() => {
     const t = setInterval(() => setNowMs(Date.now()), 500)
@@ -99,10 +113,59 @@ export function FoolKillerStageView({
   const aliveOthers = alivePlayers.filter((p) => p.id !== profile.id)
   const deadPlayers = state.players.filter((p) => !p.alive)
 
-  const lockRemainMs = Math.max(0, (state.briefingUnlockAt || 0) - nowMs)
+  const adjustedNowMs = nowMs + clockOffsetMs
+  const lockRemainMs = Math.max(0, (state.briefingUnlockAt || 0) - adjustedNowMs)
   const lockRemainSec = Math.ceil(lockRemainMs / 1000)
   const isBriefingLocked = lockRemainMs > 0
-  const isWakingUp = Boolean(state.wakeUpAt && state.wakeUpAt > nowMs)
+  const isWakingUp = Boolean(state.wakeUpAt && state.wakeUpAt > adjustedNowMs)
+  const bossSelectableSet = new Set(
+    priv.selectableTargetIds ?? aliveOthers.map((p) => p.id)
+  )
+
+  const handleConfirmReturnLobby = () => {
+    Taro.showModal({
+      title: '结束当前对局并返回大厅？',
+      content: '所有玩家都将回到房间等待界面，当前对局进度不会保留。',
+      confirmText: '返回大厅',
+      confirmColor: '#C85A53',
+      success: (res) => {
+        if (res.confirm) {
+          VPHaptics.warning()
+          sessionStore.returnToLobby()
+        }
+      }
+    })
+  }
+
+  const handleConfirmLeaveRoom = () => {
+    Taro.showModal({
+      title: '离开当前房间？',
+      content: '离开后将断开与本局房间的连接，你仍可通过房间码重新加入。',
+      confirmText: '离开房间',
+      confirmColor: '#C85A53',
+      success: (res) => {
+        if (res.confirm) {
+          VPHaptics.light()
+          sessionStore.leaveRoom()
+        }
+      }
+    })
+  }
+
+  const handleConfirmForceFinishVote = () => {
+    Taro.showModal({
+      title: '强制结束投票？',
+      content: '尚未投票的存活玩家将自动计为弃票，并立即揭晓最终结果。',
+      confirmText: '强制结算',
+      confirmColor: '#C85A53',
+      success: (res) => {
+        if (res.confirm) {
+          VPHaptics.warning()
+          sessionStore.sendGameAction('vote.force_finish')
+        }
+      }
+    })
+  }
 
   const handleConfirmShoot = (target: FoolKillerPlayerStatus) => {
     Taro.showModal({
@@ -144,19 +207,26 @@ export function FoolKillerStageView({
     list: FoolKillerPlayerStatus[],
     selectedId: string | null | undefined,
     onSelect: (p: FoolKillerPlayerStatus) => void,
-    highlightTargetId?: string
+    highlightTargetId?: string,
+    selectableIds?: Set<string>,
+    highlightLabel = '本轮目标'
   ) => (
     <View className='fk-player-grid'>
       {list.map((p) => {
-        const active = selectedId === p.id
-        const isTargetHint = Boolean(highlightTargetId && highlightTargetId === p.id)
+        const isSelectable = selectableIds ? selectableIds.has(p.id) : true
+        const active = isSelectable && selectedId === p.id
+        const isTargetHint = Boolean(isSelectable && highlightTargetId && highlightTargetId === p.id)
+        const isExplicitHighlight = Boolean(selectableIds && isSelectable)
         return (
           <View
             key={p.id}
             className={`fk-player-tile ${active ? 'fk-player-tile--active' : ''} ${
               isTargetHint ? 'fk-player-tile--bounty' : ''
+            } ${isExplicitHighlight ? 'fk-player-tile--selectable' : ''} ${
+              !isSelectable ? 'fk-player-tile--disabled' : ''
             }`}
             onClick={() => {
+              if (!isSelectable) return
               VPHaptics.light()
               onSelect(p)
             }}
@@ -166,7 +236,7 @@ export function FoolKillerStageView({
               <Text className='fk-player-tile__name'>
                 {p.seat}号 {p.nickname}
               </Text>
-              {isTargetHint && <Text className='fk-player-tile__bounty'>当前/上轮目标</Text>}
+              {isTargetHint && <Text className='fk-player-tile__bounty'>{highlightLabel}</Text>}
             </View>
           </View>
         )
@@ -216,6 +286,19 @@ export function FoolKillerStageView({
         >
           <Text className='fk-topbar__pill-text'>👁 {isBoss ? '身份/目标' : '身份/暗号'}</Text>
         </View>
+        <View
+          className={`stage-room-code ${copiedRoomCode ? 'stage-room-code--copied' : ''}`}
+          onClick={() => {
+            Taro.setClipboardData({ data: state.roomCode })
+            VPHaptics.success()
+            setCopiedRoomCode(true)
+            setTimeout(() => setCopiedRoomCode(false), 1500)
+          }}
+        >
+          <Text className='stage-room-code__text'>
+            {copiedRoomCode ? '✓ 已复制' : state.roomCode}
+          </Text>
+        </View>
         <View className='fk-topbar__actions'>
           <View
             className='fk-icon-btn'
@@ -235,11 +318,22 @@ export function FoolKillerStageView({
           >
             <Text className='fk-icon-btn__text'>{voiceGod.isMuted ? '🔇' : '🔊'}</Text>
           </View>
+          {isHost && (
+            <View
+              className='fk-icon-btn'
+              onClick={() => {
+                VPHaptics.light()
+                handleConfirmReturnLobby()
+              }}
+            >
+              <Text className='fk-icon-btn__text'>↩</Text>
+            </View>
+          )}
           <View
             className='fk-icon-btn'
             onClick={() => {
               VPHaptics.light()
-              sessionStore.leaveRoom()
+              handleConfirmLeaveRoom()
             }}
           >
             <Text className='fk-icon-btn__text'>🚪</Text>
@@ -277,7 +371,9 @@ export function FoolKillerStageView({
       <View className='fk-voice-banner'>
         <Text className='fk-voice-banner__icon'>{voiceGod.isSpeaking ? '🎙' : '💬'}</Text>
         <Text className='fk-voice-banner__text'>
-          {voiceGod.isSpeaking && voiceGod.currentLine ? voiceGod.currentLine : state.voiceCue.text}
+          {voiceGod.activeCueId === state.voiceCue.id && voiceGod.isSpeaking && voiceGod.currentLine
+            ? voiceGod.currentLine
+            : state.voiceCue.text}
         </Text>
         <View
           className='fk-voice-banner__replay'
@@ -495,25 +591,24 @@ export function FoolKillerStageView({
           {isBoss ? (
             <VPLuxuryCard className='fk-card' highlightBorder>
               <Text className='fk-card__title fk-text--evil'>🌙 天黑 · 请老板指定下一个目标</Text>
-              <Text className='fk-muted'>
-                可从除自己外的任意存活玩家中选择（若上轮杀错，也可续选原目标或换人）。确认后约 2 秒播报全员睁眼。
-              </Text>
               {renderPlayerGrid(
-                aliveOthers,
+                state.players,
                 selectedBossPickId,
                 (p) => setSelectedBossPickId(p.id),
-                priv.currentTargetId
+                priv.currentTargetId,
+                bossSelectableSet,
+                '上轮目标'
               )}
               <VPPrimaryButton
                 title={
-                  selectedBossPickId
+                  selectedBossPickId && bossSelectableSet.has(selectedBossPickId)
                     ? `确认下一目标：${labelOf(selectedBossPickId)}`
                     : '请选择下一个目标'
                 }
                 icon='✓'
-                disabled={!selectedBossPickId}
+                disabled={!selectedBossPickId || !bossSelectableSet.has(selectedBossPickId)}
                 onClick={() => {
-                  if (!selectedBossPickId) return
+                  if (!selectedBossPickId || !bossSelectableSet.has(selectedBossPickId)) return
                   VPHaptics.warning()
                   sessionStore.sendGameAction('boss.select_target', {
                     targetId: selectedBossPickId
@@ -573,7 +668,7 @@ export function FoolKillerStageView({
           ) : (
             <VPLuxuryCard className='fk-card' highlightBorder>
               <Text className='fk-card__title'>请选择你认为的「老板」</Text>
-              {renderPlayerGrid(alivePlayers, selectedVoteId, (p) => setSelectedVoteId(p.id))}
+              {renderPlayerGrid(aliveOthers, selectedVoteId, (p) => setSelectedVoteId(p.id))}
               <View
                 className={`fk-abstain-btn ${selectedVoteId === '' ? 'fk-abstain-btn--active' : ''}`}
                 onClick={() => {
@@ -598,6 +693,16 @@ export function FoolKillerStageView({
                 onClick={handleConfirmVote}
               />
             </VPLuxuryCard>
+          )}
+
+          {isHost && state.votedPlayerIds.length < alivePlayers.length && (
+            <VPSecondaryButton
+              title='房主：强制结束投票'
+              onClick={() => {
+                VPHaptics.light()
+                handleConfirmForceFinishVote()
+              }}
+            />
           )}
         </View>
       )}
@@ -657,13 +762,30 @@ export function FoolKillerStageView({
             </VPLuxuryCard>
           )}
 
-          {isHost && (
-            <VPPrimaryButton
-              title='再来一局'
-              icon='↻'
+          {isHost ? (
+            <>
+              <VPPrimaryButton
+                title='再来一局'
+                icon='↻'
+                onClick={() => {
+                  VPHaptics.medium()
+                  sessionStore.startGame(state.config, false)
+                }}
+              />
+              <VPSecondaryButton
+                title='返回房间大厅'
+                onClick={() => {
+                  VPHaptics.light()
+                  sessionStore.returnToLobby()
+                }}
+              />
+            </>
+          ) : (
+            <VPSecondaryButton
+              title='离开房间'
               onClick={() => {
-                VPHaptics.medium()
-                sessionStore.startGame(state.config, false)
+                VPHaptics.light()
+                handleConfirmLeaveRoom()
               }}
             />
           )}

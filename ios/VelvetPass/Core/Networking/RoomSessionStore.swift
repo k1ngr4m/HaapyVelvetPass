@@ -130,7 +130,22 @@ final class RoomSessionStore: ObservableObject {
             return
         case .idle, .failed:
             connectionStatus = .reconnecting
-            connectToRoom(code: code, profile: profile)
+            Task { [weak self] in
+                guard let self else { return }
+                do {
+                    _ = try await self.api.fetchRoomSummary(code: code)
+                    guard self.activeRoomCode == code else { return }
+                    self.connectToRoom(code: code, profile: profile)
+                } catch let apiErr as RoomAPIError where apiErr.isNotFound {
+                    guard self.activeRoomCode == code else { return }
+                    self.leaveRoom()
+                    self.toastError = "房间已关闭（可能因服务端重启或超时）"
+                    VPHaptics.warning()
+                } catch {
+                    guard self.activeRoomCode == code else { return }
+                    self.connectionStatus = .failed(error.localizedDescription)
+                }
+            }
         }
     }
 
